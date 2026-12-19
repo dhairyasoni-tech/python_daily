@@ -47,12 +47,12 @@
 
 ## Error Log 
 1. (a)  ValueError: invalid literal for int() with base 10: 'A'
--Cause: typed letters where int() expects digits.
--Fix: only type digits when asked for a number.
+- Cause: typed letters where int() expects digits.
+- Fix: only type digits when asked for a number.
 
    (b)  TypeError: can only concatenate str (not "int") to str
--Cause: input() gives text, and I tried to add a number to it.
--Fix: wrap input in int() to turn the text into a number. 
+- Cause: input() gives text, and I tried to add a number to it.
+- Fix: wrap input in int() to turn the text into a number. 
    
    (c)  IndentationError: expected an indented block after 'else' statement on line 7
 -Cause: the line under else: was not indented.
@@ -65,6 +65,11 @@
    (b) Loop that never stops (no error message)
 - Cause: nothing inside the while loop changes the condition.
 - Fix: press Ctrl+C, then add a line inside the loop that changes the variable.
+
+   (c)  "Correct" printed every round (no error message)
+- Cause: print("Correct") was indented (written below print in else conditon , or under the else line itself.), so it sat inside the while loop.
+- Fix: press Shift+Tab to move it back in line with while. Lines after the loop must not be indented.
+   
 
 ## Questions to ask/Hints - 
 1. What happens when I not give int to age code ?
