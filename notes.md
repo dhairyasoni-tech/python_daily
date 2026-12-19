@@ -31,7 +31,7 @@ Fix: indent the line under if/else by 4 spaces (or one Tab).
 
    Indetation - In if else statement , (a) colon(:) not semicolon(;) after if conditon and else. And the every line in if/else (below it, like print in this case) should both be indented(Same spaced - Usaually tab or 4 spaced) with each other. Error tells AFTER which line(7) and condition(else) the indentation is needed.
 
-   ## Pseudocode
+## Pseudocode
    1. Even odd
       Ask for a number and convert it with int().
       Check whether it divides evenly by 2.
