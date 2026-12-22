@@ -130,6 +130,11 @@
 - Syntax: if len(contacts) == 0: print("No contacts")
 - Remember: check this before looping, so the user sees a message and not a blank screen.
 
+   **(k)** del
+- Rule: removes a key and its value from a dictionary.
+- Syntax: del contacts[name]
+- Remember: the key must exist, or Python gives a KeyError. Check with in first.
+
 
 
 
@@ -180,6 +185,10 @@
    (d) SyntaxError: expected ':'
 - Cause: I wrote else choice == "4":, but else takes no condition.
 - Fix: use elif choice == "4": and keep a plain else: at the end.
+
+   (e)  KeyError when deleting a contact that doesn't exist**
+- Cause: del contacts[name] on a name that is not in the dictionary.
+- Fix: if name in contacts: del contacts[name] else: print("Contact not found")
    
 
 ## Questions to ask/Hints - 
