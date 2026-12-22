@@ -17,8 +17,11 @@ def search_contacts():
         print("Contact not found")
 #Variation- To delete a contact
 def delete_contact():
-    name = input("Enter name to be deleted")
-    del contacts[name]
+        name = input("Enter name to be deleted ")
+        if name in contacts:
+            del contacts[name]
+        else:
+            print("Contact not found in contactbook")
 while True:
     print("Choose 1. to Show all contacts")
     print("Choose 2. to Add a contact")
@@ -31,7 +34,7 @@ while True:
     elif choice == "2":
         add_contact()
     elif choice == "3":
-       search_contacts()
+        search_contacts()
     elif choice == "4":
         delete_contact() 
     elif choice == "5":
