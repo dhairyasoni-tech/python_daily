@@ -98,3 +98,10 @@
 #number = input("Enter number ")
 #contacts[name] = number
 #print(contacts)
+
+# LEARN del 
+#contacts =  {"Aman": "94563", "Riya": "95732", "Karan": "90000"}
+#name = input("Enter name to be deleted ")
+#del contacts[name]
+#for name, number in contacts.items():
+#    print(name,"->", number)
