@@ -100,6 +100,38 @@
 - Syntax: len(contacts) and "Riya" in contacts
 - Remember: in checks the keys, not the values. Use it before reading, to avoid a KeyError.
 
+   **(e)** .items()
+- Rule: a dictionary method that gives the key and value together, one pair per round, like the whole contact card instead of only the name.
+- Syntax: for name, number in contacts.items():
+- Remember: the first variable gets the key and the second gets the value, whatever I call them. The brackets after items are required.
+
+   **(f)** method
+- Rule: a tool that belongs to an object and is called with a dot.
+- Syntax: tasks.append(task) for lists, contacts.items() for dictionaries
+- Remember: different types have different methods, so .append() works on lists but not on dictionaries.
+
+   **(g)** list() on .items()
+- Rule: .items() hands out pairs only when a loop asks, so print shows just a label. list() collects all the pairs into a normal list so I can see them.
+- Syntax: print(list(contacts.items()))
+- Remember: it is the same trick as print(list(range(5))). I use it only for peeking, not in the real program.
+
+   **(h)** else has no condition
+- Rule: else runs when no if or elif above it matched, so it never takes a condition. Use elif when I need one.
+- Syntax: else: (right after the word, a colon)
+- Remember: writing else choice == "4": gives SyntaxError: expected ':'. The fix is elif.
+
+   **(i)** if / elif / else chain vs separate ifs
+- Rule: in a chain, only the first matching branch runs. Separate ifs are all checked every time.
+- Syntax: if choice == "1": ... elif choice == "2": ... else: ...
+- Remember: use a chain for menus, and put else last for invalid input.
+
+   **(j)** checking for an empty dictionary
+- Rule: len() counts the pairs. If the count is 0, the dictionary is empty.
+- Syntax: if len(contacts) == 0: print("No contacts")
+- Remember: check this before looping, so the user sees a message and not a blank screen.
+
+
+
 
 ## Error Log 
 1. (a)  ValueError: invalid literal for int() with base 10: 'A'
@@ -140,6 +172,14 @@
    (b) NameError: name 'Aman' is not defined
 - Cause: I wrote the key without quotes, so Python thought Aman was a variable.
 - Fix: put text keys in quotes, like contacts["Aman"]. This is the same mistake as q without quotes earlier.
+
+   (c) ValueError: too many values to unpack (expected 2)**
+- Cause: I wrote for name, number in contacts: without .items(), so Python tried to split a key like "Aman" into two variables.
+- Fix: use contacts.items() when I want both the key and the value.
+
+   (d) SyntaxError: expected ':'
+- Cause: I wrote else choice == "4":, but else takes no condition.
+- Fix: use elif choice == "4": and keep a plain else: at the end.
    
 
 ## Questions to ask/Hints - 
@@ -234,6 +274,21 @@ Then to add new contacts , contacts["Karan"]="59833", print(contacts). Same to c
 Whwn loop introduced in contacts dict. , for eg - for name in contacts: print(name) , Output - Aman, Riya , Karan aisa. ONLY KEYS, NOT VALUE.
 For including value - for name in contacts: print(name, contacts[name]) , Then OP mein naam ke aage number bhi aega. And ,contacts[name] is the same pattern as contacts["Aman"], but with a variable. now contacts.item() ,  make it so that you can write two variable, name and numbers both. Its a method , like as append is of list, item is of dictionaty. Now we need two pieces to make our contact book. Search peice dfor searcjhing a name  for number, than Another to add the number.
 
+**(c) search with in, then read**
+- Rule: check with in first, then read the value. It avoids a KeyError for a missing name.
+- Syntax: if name in contacts: print(contacts[name]) else: print("Not found")
+- Remember: in checks the keys, not the values.
+
+**(d) a function that changes a dictionary**
+- Rule: a function can add to a dictionary defined outside it, without anything special, the same way append works on a list.
+- Syntax: def add_contact(): ... contacts[name] = number
+- Remember: define the dictionary outside the functions, and call the functions from inside the menu loop.
+
+**(e) Why not use a for loop to search a dictionary?**
+- Rule: a dictionary finds a key directly, so in is enough. A for loop would check every pair.
+- Syntax: if name in contacts: print(contacts[name])
+- Remember: a for loop visits each item once and then stops. The loop that keeps going is while True.
+
 
 
 
@@ -274,4 +329,24 @@ For including value - for name in contacts: print(name, contacts[name]) , Then O
 What are the menu options? (Add contact, Search contact, Show all, Quit.)
 What does each option do? Add contact adds a new name and numer, show all contact prints all contact using the for loop for print contact.Quit breaks in the end.
 Which three jobs should be functions - Add contact, search contact and ahow all contacts. 
+Block 3: build the contact book (about 30 min)
+
+Check your notebook plan first. It should say what you store, the four menu options, what each does, and which jobs become functions. If you haven't written it, take 3 minutes to do it now.
+
+Create day04_contacts.py and build it in six small pieces, running after each:
+
+Start: write contacts = {} at the top. It's an empty dictionary, which is the empty-list idea from tasks = [], with braces.
+add_contact(): make a function from your add piece (ask name, ask number, store it). Test it by calling it twice at the bottom and printing contacts.
+search_contact(): make a function from your search piece. Test it with a name you added and one you didn't.
+show_contacts(): loop with .items() and print each pair. For an empty dictionary, add an if len(contacts) == 0: branch that prints "No contacts yet".
+The menu loop: delete your test calls. Add while True: with the options 1. Add contact, 2. Search contact, 3. Show all, 4. Quit. Use if, elif, elif, elif and else, and call the right function in each. 4 should break.
+Test the whole thing: add two contacts, search one that exists and one that doesn't, show all, type 9, and then quit.
+
+Hints, not answers:
+
+Define all three functions above the loop, and put only the calls inside it.
+contacts sits outside the functions, like tasks did. Writing contacts[name] = number inside a function changes that same dictionary, so you don't need anything special.
+The menu print lines go inside the loop, so they show every round.
+Compare choices as text: "1", "2", "3", "4".
+
 
