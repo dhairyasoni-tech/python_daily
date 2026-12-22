@@ -1,6 +1,7 @@
 # Python Notes
 **Day01** - Age vote conditions, Even odd variation, pushed to Gitbhub.
 **Day02** - Guessing game, pushed to Github.
+**Day03** - To-do list: lists, for loop on a list, functions (add_task, show_tasks). Menu + rebuild still to do.
 
 
 ## Cheat Sheet
@@ -44,6 +45,36 @@
 - Syntax: `range(5)` is 0 to 4. `range(2, 8)` is 2 to 7. `range(0, 10, 2)` is 0, 2, 4, 6, 8.
 - Remember: to see the numbers, use `print(list(range(5)))`.
 
+3. **(a)** list
+- Rule: one variable holding many items, in order.
+- Syntax: `tasks = []` (empty) or `fruits = ["mango", "apple"]`
+- Remember: `print(fruits)` shows the whole list with `[ ]`. `list(range(5))` builds a list from a range.
+
+**(b)** index
+- Rule: position number of an item. Counting starts at 0.
+- Syntax: `fruits[0]` gives "mango".
+- Remember: first item is 0, not 1.
+
+**(c)** append
+- Rule: adds one item to the END of a list.
+- Syntax: `tasks.append(task)`
+- Remember: `task` = one item, `tasks` = the whole list. Mixing them gives `[[...]]`.
+
+**(d)** for loop on a list
+- Rule: takes each item one at a time and runs the indented lines.
+- Syntax: `for task in tasks:` then `print(task)`
+- Remember: prints one item per line, unlike `print(tasks)`.
+
+**(e)** def (function)
+- Rule: saves lines under a name. It does NOT run them.
+- Syntax: `def show_tasks():` then indented lines
+- Remember: it's like saving a contact. Nothing happens until you call it.
+
+**(f)** calling a function
+- Rule: the name followed by `()` runs it.
+- Syntax: `show_tasks()`
+- Remember: no `()` means no run and no error. Define above, call below.
+
 
 ## Error Log 
 1. (a)  ValueError: invalid literal for int() with base 10: 'A'
@@ -69,6 +100,13 @@
    (c)  "Correct" printed every round (no error message)
 - Cause: print("Correct") was indented (written below print in else conditon , or under the else line itself.), so it sat inside the while loop.
 - Fix: press Shift+Tab to move it back in line with while. Lines after the loop must not be indented.
+
+3. (a)  Output `[[...]]` (no error message)
+- Cause: I wrote `tasks.append(tasks)`, adding the list to itself.
+- Fix: `tasks.append(task)`
+   (b) "Hello D" didn't print (no error message)
+- Cause: wrote `say_hello` without `()`.
+- Fix: `say_hello()`
    
 
 ## Questions to ask/Hints - 
@@ -109,6 +147,32 @@
                                     print("z" in "cat")    # False
               check karne ke liye if something IS in something.
 
+3. (a) What is a list? A variable that holds many items in order. Here tasks is a list pehle empty
+ What's append? Adds one item at the end.
+ What's def? Define: saves the recipe, doesn't cook it. Kisis ka number save karo but call mat karo.
+ How do I plan add_task? Pseudocode: store (list), in (input), do (append), out (print).
+   (b) |---|---|---|
+| `print(fruits)` | `['mango', 'apple']` | whole list, with `[ ]` and quotes |
+| `print(fruits[0])` | `mango` | one item, no `[ ]`, no quotes |
+| `print(fruits[1])` | `apple` | counting starts at 0 |
+| `fruits.append("banana")` then `print(fruits)` | `['mango', 'apple', 'banana']` | goes to the END |
+| `for fruit in fruits:` then `print(fruit)` | `mango` `apple` `banana` (one per line) | each item gets its own line, no `[ ]` |
+| `print(list(range(5)))` | `[0, 1, 2, 3, 4]` | `list()` turns a range into a list |
+
+**To-do list cases** (`tasks = []`, and I type `study`):
+
+| What I wrote | Output | Why |
+|---|---|---|
+| `print(tasks)` before adding | `[]` | list exists but is empty |
+| `task = input(...)` but NO append, then `print(tasks)` | `[]` | I got the task but never put it in the list |
+| `tasks.append(task)` then `print(task)` | `study` | `task` is one item |
+| `tasks.append(task)` then `print(tasks)` | `['study']` | `tasks` is the whole list |
+| `tasks.append(task)` then `for task in tasks: print(task)` | `study` | loop prints one item per line |
+| `tasks.append(tasks)` (WRONG) | `[[...]]` | list added into itself |
+| function defined, never called | nothing | `def` only saves it |
+
+
+
 
 
 ## Pseudocode
@@ -132,4 +196,16 @@
          Each time the player guesses, add 1 to attempts.
          The loop should stop when either the guess is right or attempts reaches 5.
          After the loop, check what happened: if guess == secret, print a win message with how many tries it took. Otherwise print "Game over" and show the secret.
+   3. make an empty list called tasks
+
+           define add_task:
+            ask the user to type a task
+             add it to the end of tasks
+
+         define show_tasks:
+            for each task in tasks:
+            show it on its own line
+
+         run add_task
+         run show_tasks
 

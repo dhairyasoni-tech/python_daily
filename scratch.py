@@ -23,4 +23,33 @@
 #for fix - random.randint to r.randint
 #import random as r; secret = r.randint(1, 10); print(secret)
 
-#Error Checking - 
+#Error Checking
+
+#**DAY 03 BLOCK 3 - MENU**
+#while True:
+#    name  = input("Enter your Name ")
+#    print("Hi ", name)
+#It will ask infintie times as the condition is always true.
+
+#while True:
+#    word = input("Type something (q to quit) ")
+#    if word == "q":
+#        break
+#    print("You typed ", word)
+#print("Bye")
+
+#Printing a Menu
+
+#while True:
+ #  print("2. Say Bye")
+  #  print("3. Quit")
+   # choice = input("Choose ")
+    #if choice == "1":
+   #     print("Hello!")
+    #elif choice == "2":
+     #   print("Bye!")
+   # elif choice == "3":
+   #     break
+   # else:
+   #     print("Invalid Choice")
+#print("Program Ended")

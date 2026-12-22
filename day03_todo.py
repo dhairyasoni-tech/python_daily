@@ -35,11 +35,29 @@ tasks = []
 def add_task():
     task = input("Enter a task ")
     tasks.append(task)
-def show_tasks():
+def show_task():
     for task in tasks:
-        print(task)
-add_task()
-show_tasks()
+        print(task)    
+while True:
+    print("1. Add a task ")
+    print("2. Show tasks ")
+    print("3. Quit ")
+    choice = input("Choose ")
+    if choice == "1":
+        add_task()
+    elif choice == "2":
+        show_task()
+    elif choice == "3":
+        print("Bye")
+        break
+    else:
+        print("Invalid Response")
+print("Program has ended.")
+        
+
+
+
+
 #Challenge: write a function called add_task.It should:ask the user for a task,add it to tasks
 
 
