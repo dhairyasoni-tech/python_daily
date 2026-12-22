@@ -171,6 +171,20 @@
 | `tasks.append(tasks)` (WRONG) | `[[...]]` | list added into itself |
 | function defined, never called | nothing | `def` only saves it |
 
+**What happens if I remove else and type 7?**
+- Rule: no branch matches, so nothing prints and the loop repeats. The user gets no feedback.
+- Syntax: else: print("Invalid choice")
+- Remember: always add an else to a menu.
+
+**What if the menu print lines are above the loop?**
+- Rule: the menu prints only once, so the user can't see the options on later rounds.
+- Remember: lines that should repeat every round must be inside the loop.
+
+**(x) task vs tasks in a for loop**
+- Rule: in for task in tasks, tasks is the whole list and task is one item per round.
+- Syntax: for task in tasks: print(task)
+- Remember: print(tasks) prints the whole list every round. print(task) prints one item.
+
 
 
 
