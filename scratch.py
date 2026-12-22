@@ -53,3 +53,48 @@
    # else:
    #     print("Invalid Choice")
 #print("Program Ended")
+
+#**DAY04** SCRATCH DICTIONARY
+
+#contacts = {"Aman":"94563","Riya":"95732"}
+#print(contacts)
+#print(contacts["Aman"])
+#contacts["Karan"] = "90000"
+#print(contacts)
+#contacts["Aman"] = "11111"
+#print(contacts)
+#print(len(contacts))
+#print("Riya" in contacts)
+#print("Zoya" in contacts)
+
+#**DAY04 BLOCK2**
+#looping over a dictionary
+
+
+#contacts = {"Aman": "94563", "Riya": "95732", "Karan": "90000"}
+#for name in contacts:
+#    print(name)
+
+#contacts =  {"Aman": "94563", "Riya": "95732", "Karan": "90000"}
+#for name in contacts:
+#    print(name, contacts[name])
+
+#contacts = {"Aman": "94563", "Riya": "95732", "Karan": "90000"}
+#for number, name in contacts.items():
+#    print(name,"->",number) 
+#print(list(contacts.items()))
+
+#SEARCH PEICE
+#contacts = {"Aman": "94563", "Riya": "95732", "Karan": "90000"}
+#name = input("Search a name ")
+#if name in contacts:
+#  print(name,"->", contacts[name])
+#else:
+#  print("Name not found")
+
+#ADD PEICE
+#contacts = {"Aman": "94563", "Riya": "95732", "Karan": "90000"}
+#name = input("Enter name ")
+#number = input("Enter number ")
+#contacts[name] = number
+#print(contacts)

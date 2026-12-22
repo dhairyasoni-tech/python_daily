@@ -75,6 +75,31 @@
 - Syntax: `show_tasks()`
 - Remember: no `()` means no run and no error. Define above, call below.
 
+**(g)**  task vs tasks in a for loop
+- Rule: in for task in tasks, tasks is the whole list and task is one item per round.
+- Syntax: for task in tasks: print(task)
+- Remember: print(tasks) prints the whole list every round. print(task) prints one item.
+
+4. **(a)** dictionary
+- Rule: stores pairs, a key and its value. I look things up by the key, not by position, like searching a name in my phone contacts.
+- Syntax: contacts = {"Aman": "94563", "Riya": "95732"}
+- Remember: use curly braces, a colon between key and value, and commas between pairs. Phone numbers are in quotes because they are text.
+  
+   **(b)** reading a value
+- Rule: put the key in square brackets and I get its value back.
+- Syntax: print(contacts["Aman"])
+- Remember: the key must be in quotes if it is text, and it must exist or Python gives a KeyError.
+
+   **(c)** adding and changing a pair
+- Rule: one line does both. If the key is new, it adds a pair. If the key already exists, it replaces the old value.
+- Syntax: contacts["Karan"] = "90000" (adds), contacts["Aman"] = "11111" (changes)
+- Remember: a dictionary can't have the same key twice, so the second Aman line changes the first one.
+
+   **(d)** len() and in with a dictionary
+- Rule: len() counts the pairs. in checks if a key exists and gives True or False.
+- Syntax: len(contacts) and "Riya" in contacts
+- Remember: in checks the keys, not the values. Use it before reading, to avoid a KeyError.
+
 
 ## Error Log 
 1. (a)  ValueError: invalid literal for int() with base 10: 'A'
@@ -107,6 +132,14 @@
    (b) "Hello D" didn't print (no error message)
 - Cause: wrote `say_hello` without `()`.
 - Fix: `say_hello()`
+
+4. (a)  KeyError: 'Zoya'
+- Cause: I asked for a key that is not in the dictionary.
+- Fix: check first with if "Zoya" in contacts:, or add the key before reading it.
+
+   (b) NameError: name 'Aman' is not defined
+- Cause: I wrote the key without quotes, so Python thought Aman was a variable.
+- Fix: put text keys in quotes, like contacts["Aman"]. This is the same mistake as q without quotes earlier.
    
 
 ## Questions to ask/Hints - 
@@ -185,6 +218,21 @@
 - Syntax: for task in tasks: print(task)
 - Remember: print(tasks) prints the whole list every round. print(task) prints one item.
 
+4. Dictionary - What: a dictionary stores pairs: a key and its value. Contacts on your phone: you search a name (the key) and get a number (the value).Why: a list finds things by position (tasks[0], tasks[1]), so you'd have to remember which number is Riya. A dictionary finds things by name, which is what a contact book needs.
+For examople - contacts is a dictionary, with Aman and riya as keys and their number as values. Contacts = {}. SIRF ek particular key ki value ke liye print(contacts["Aman"]), toh output mein sirf Aman ka number display.
+Then to add new contacts , contacts["Karan"]="59833", print(contacts). Same to change existing. print(len(contacts)) - **Len** = **Length** - Number of Keys in dictionary. print("Aman" in contacts) toh output is TRUE. Only for condition mein in use karne pe it takes out the component one by one. Idharit checks if the key is in dictionary or not.
+**(a) What is the difference between a list and a dictionary?**
+- Rule: a list keeps items in order and I find them by position (tasks[0]). A dictionary keeps pairs and I find them by key (contacts["Aman"]).
+- Syntax: list uses [ ], dictionary uses { } with key: value.
+- Remember: use a list for a simple series of items, and a dictionary when each item has a label, like a name and a number.
+
+**(b) Why does the same line add a new contact and change an old one?**
+- Rule: Python looks for the key. If it finds it, it replaces the value. If not, it creates a new pair.
+- Syntax: contacts["Karan"] = "90000"
+- Remember: to avoid overwriting by accident, check with in first.
+
+Whwn loop introduced in contacts dict. , for eg - for name in contacts: print(name) , Output - Aman, Riya , Karan aisa. ONLY KEYS, NOT VALUE.
+For including value - for name in contacts: print(name, contacts[name]) , Then OP mein naam ke aage number bhi aega. And ,contacts[name] is the same pattern as contacts["Aman"], but with a variable. now contacts.item() ,  make it so that you can write two variable, name and numbers both. Its a method , like as append is of list, item is of dictionaty. Now we need two pieces to make our contact book. Search peice dfor searcjhing a name  for number, than Another to add the number.
 
 
 
@@ -222,4 +270,8 @@
 
          run add_task
          run show_tasks
+4. What do I store?  a dictionary of names and numbers
+What are the menu options? (Add contact, Search contact, Show all, Quit.)
+What does each option do? Add contact adds a new name and numer, show all contact prints all contact using the for loop for print contact.Quit breaks in the end.
+Which three jobs should be functions - Add contact, search contact and ahow all contacts. 
 
