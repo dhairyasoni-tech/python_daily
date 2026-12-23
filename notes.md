@@ -165,6 +165,16 @@
 - Syntax: try: ... except FileNotFoundError: x = {}
 - Remember: except ke saamne wohi error likhna hai jo sach mein aane waala hai. Galat naam likha toh program phir bhi crash hoga.
 
+   **(g) del contacts[name]**
+- Rule: dictionary se poori pair hata deta hai, naam aur number dono. Sirf number nahi.
+- Syntax: del contacts[name]
+- Remember: pehle in se check karo ki name hai ya nahi, warna KeyError aata hai.
+
+   **(h) contacts[name] = number** (for adding contacts in **DICTIONARY**)
+- Rule: yahi ek line contact ko dictionary mein sach mein store karti hai.
+- Syntax: contacts[name] = number
+- Remember: name aur number sirf function ke andar ke variables hain. Ye line na ho toh kuch save nahi hota.
+
    
 
 
@@ -344,12 +354,17 @@ For including value - for name in contacts: print(name, contacts[name]) , Then O
 - Syntax: if name in contacts: print(contacts[name])
 - Remember: a for loop visits each item once and then stops. The loop that keeps going is while True.
 
-5. **(x) "w" mode meri file ko erase kyun karta hai?**
+5. **(A) "w" mode meri file ko erase kyun karta hai?**
 - Rule: "w" ka matlab hai naya page shuru karo, isliye file khulte hi purana content mit jaata hai.
 - Syntax: open("test.txt", "w")
 - Remember: bina erase kiye add karna ho toh "a" use karo.
 So with is new to me. 'f' sounds like an objects in OOPs in C++.I got to know that f.(write) we write in that something  it gets added into the file under the write or append mode block. I already knew \n. I figured that f.read() just copies what is in the file, text is a variable, and we just printed it. print(text) showed me the Hello and second line outputs as expected, and the text file is in the Python daily folder. I did the experiment. chaniging w to a just kept adding the output every time i ran it. And switching back to w just erased and started from new, giving one output. I understadn the 2nd error log that i can;'nt make changes to a file under the read only mode block, but whta's with the first eorro log exp? I mean, with open, has'nt the nothing text file been created, even though there is nothing in it.
 **ANSWER - w and a hi file create karte hain!!!**
+
+**(B) save_contacts() har change ke baad kyun, sirf end mein kyun nahi?**
+- Rule: agar sirf end mein save karein aur program beech mein band ho jaaye, toh us session ka sab data chala jaata hai.
+- Syntax: add ya delete ke baad turant save_contacts()
+- Remember: diary roz likho, sirf raat ko nahi. Har change ke baad save karo.
 
 
 
