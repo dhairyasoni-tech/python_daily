@@ -175,6 +175,41 @@
 - Syntax: contacts[name] = number
 - Remember: name aur number sirf function ke andar ke variables hain. Ye line na ho toh kuch save nahi hota.
 
+GEMINI - **(a) open() and file modes ("w", "r", "a")**
+- Rule: File ko open karta hai. `"w"` purana sab mita kar naya likhta hai, `"a"` end mein jodta hai, aur `"r"` sirf padhta hai.
+- Syntax: `open("contacts.json", "w")`
+- Remember: `"r"` mode nayi file khud nahi banata — file missing ho toh crash hota hai.
+
+**(b) with open(...) as f:**
+- Rule: File ko open karta hai, usko nickname `f` deta hai, aur indented block khatam hote hi file ko automatically close kar deta hai.
+- Syntax: `with open("contacts.json", "r") as f:`
+- Remember: `with` use karne se file close karna bhoolne ka tension nahi rehta.
+
+**(c) import json**
+- Rule: Python ka built-in JSON toolbox laata hai jo dictionaries aur lists ko file mein save aur wapas load karne deta hai.
+- Syntax: `import json`
+- Remember: Hamesha file ke bilkul top (line 1) par likho.
+
+**(d) json.load(f) — Program start par**
+- Rule: JSON file ko padhta hai aur uska data wapas asli Python dictionary bana kar deta hai.
+- Syntax: `contacts = json.load(f)`
+- Remember: Start = **R**ead (`"r"`) + **load**. Aur `contacts =` lagana mat bhoolna, warna data hawa mein ud jaayega.
+
+**(e) json.dump(data, f) — Save karte waqt**
+- Rule: Python dictionary ko JSON format mein convert karke file ke andar save kar deta hai.
+- Syntax: `json.dump(contacts, f)`
+- Remember: Save = **W**rite (`"w"`) + **dump**. Pehle data (`contacts`), phir file (`f`).
+
+**(f) try / except FileNotFoundError**
+- Rule: Plan A / Plan B system hai — `try` wala code chalao, aur agar file na mile toh crash hone ke bajaye `except` wala fallback chalao.
+- Syntax:
+  ```python
+  try:
+      with open("contacts.json", "r") as f:
+          contacts = json.load(f)
+  except FileNotFoundError:
+      contacts = {}
+
    
 
 
@@ -246,6 +281,27 @@
    **(d) TypeError: Object of type set is not JSON serializable**
 - Cause: maine {"Aman","94568"} likha, comma ke saath, toh woh set ban gaya, dictionary nahi.
 - Fix: key aur value ke beech colon lagao: {"Aman": "94568"}.
+   GEMINI - 
+
+   **(a) FileNotFoundError: [Errno 2] No such file or directory**
+- Cause: `"r"` mode mein aisi file kholne ki koshish ki jo folder mein exist hi nahi karti.
+- Fix: File ka naam/path check karo, ya `try / except FileNotFoundError:` use karo.
+
+   **(b) io.UnsupportedOperation: not writable**
+- Cause: File `"r"` (read) mode mein kholi thi aur andar `f.write()` ya `json.dump()` chala diya.
+- Fix: Likhne ke liye mode ko `"w"` ya `"a"` karo.
+
+   **(c) json.decoder.JSONDecodeError**
+- Cause: JSON file khaali hai ya uska format toot gaya hai (jaise koi quote `"` ya bracket miss ho gaya).
+- Fix: File ko repair karo ya delete karke program dobara run karo.
+
+   **(d) TypeError: Object of type set is not JSON serializable**
+- Cause: Dictionary banate waqt colon `:` ki jagah comma `,` lag gaya (`{"Aman", "94568"}`), jisse woh `set` ban gaya — aur JSON `set` save nahi kar sakta.
+- Fix: Key aur value ke beech hamesha colon `:` lagao (`{"Aman": "94568"}`).
+
+   **(e) NameError: name 'contacts' is not defined**
+- Cause: `try:` block mein sirf `json.load(f)` likha, `contacts = json.load(f)` nahi likha. File mil gayi toh `except` skip ho gaya aur `contacts` kabhi bana hi nahi.
+- Fix: Hamesha `contacts = json.load(f)` likho taaki loaded dictionary variable mein store ho.
 
 ## Questions to ask/Hints - 
 1. What happens when I not give int to age code ?
@@ -366,6 +422,21 @@ So with is new to me. 'f' sounds like an objects in OOPs in C++.I got to know th
 - Syntax: add ya delete ke baad turant save_contacts()
 - Remember: diary roz likho, sirf raat ko nahi. Har change ke baad save karo.
 
+**(a) load ("r") aur dump ("w") mein confuse kyun hota hai?**
+- Rule: Program start hote waqt file se data andar laana hai (Read + Load). Change hone par data bahar file mein bhejna hai (Write + Dump).
+- Syntax: Start → `"r"` + `json.load(f)` | Save → `"w"` + `json.dump(contacts, f)`
+- Remember: **R-L** (Read-Load at start), **W-D** (Write-Dump to save).
+
+**(b) save_contacts() har change ke baad kyun, sirf end mein kyun nahi?**
+- Rule: Agar sirf quit par save karein aur beech mein laptop band ya crash ho jaaye, toh saara naya data chala jaayega.
+- Syntax: `add_contacts()`, `delete_contact()`, aur `edit_contact()` ke andar change ke turant baad `save_contacts()` call karo.
+- Remember: Diary har event ke baad likho, sirf raat ko sone se pehle nahi.
+
+**(c) Why JSON and not plain text for a dictionary?**
+- Rule: `f.write()` sirf plain string likh sakta hai, dictionary nahi.
+- Syntax: `json.dump()` / `json.load()`
+- Remember: JSON dictionary ko save karke wapas exact dictionary bana deta hai, bina extra mehnat ke.
+
 
 
 
@@ -453,6 +524,61 @@ Tidy: the add line
 
 You were unsure whether contacts[name] = number is needed. It's the only line that actually stores the contact. name and number are variables that live only inside the function, and that line connects them to the dictionary
 **I tried to build the contacts04 first from scratch..(I meant the day05, not copying the day04.) I was a bit confused for add contacts that i had to add the contacts[name] = number or not, and had to look at it to confrm. For the search all functions, i had to look up what the if conditooon demands when the contacts are empty. I forgot what syntax needed for del in delete function and had to look it up**
+   (b) 1. IMPORT json
+
+      2. LOAD contacts at startup:
+   TRY:
+       open "contacts.json" in "r" mode as f
+       contacts = json.load(f)
+   EXCEPT FileNotFoundError:
+       contacts = {}
+
+      3. DEFINE save_contacts():
+   open "contacts.json" in "w" mode as f
+   json.dump(contacts, f)
+
+      4. DEFINE add_contacts():
+   ask user for name and number
+   contacts[name] = number
+   call save_contacts()
+
+      5. DEFINE search_contact():
+   ask user for name
+   IF name in contacts:
+       print name -> contacts[name]
+   ELSE:
+       print "Contact not found"
+
+      6. DEFINE show_all_contacts():
+   IF len(contacts) == 0:
+       print "Contact list is empty"
+   ELSE:
+       FOR name, number in contacts.items():
+           print name -> number
+
+      7. DEFINE delete_contact():
+   ask user for name
+   IF name in contacts:
+       del contacts[name]
+       call save_contacts()
+   ELSE:
+       print "Contact not found"
+
+      8. DEFINE edit_contact():
+   ask user for name
+   IF name in contacts:
+       ask user for new number
+       contacts[name] = new number
+       call save_contacts()
+   ELSE:
+       print "Contact not found"
+
+      9. MENU LOOP (while True):
+   print options 1 to 6 (Show, Add, Search, Delete, Edit, Quit)
+   ask user for choice (as text: "1", "2", etc.)
+   IF/ELIF call the matching function
+   IF "6": print bye and BREAK
+   ELSE: print "Invalid choice"
 
 
 
