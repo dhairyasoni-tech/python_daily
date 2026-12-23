@@ -135,6 +135,37 @@
 - Syntax: del contacts[name]
 - Remember: the key must exist, or Python gives a KeyError. Check with in first.
 
+5. **(a) open() aur modes**
+- Rule: open() ko file ka naam aur ek mode chahiye. "w" purana sab mita ke naya likhta hai, "a" end mein add karta hai, "r" sirf padhta hai.
+- Syntax: open("test.txt", "w")
+- Remember: "w" aur "a" file nahi hai toh bana dete hain. "r" kabhi file nahi banata, isliye file missing ho toh error aata hai.
+
+   **(b) with open(...) as f**
+- Rule: file kholta hai, usko f naam deta hai, aur indented block khatam hote hi file apne aap band kar deta hai.
+- Syntax: with open("test.txt", "r") as f:
+- Remember: f ek file object hai, bilkul C++ ke objects jaisa. f.write aur f.read methods hain, jaise append aur items.
+
+   **(c) f.write() aur f.read()**
+- Rule: write file mein text daalta hai. read poori file ka text ek value mein copy kar deta hai.
+- Syntax: f.write("Hello\n") aur text = f.read()
+- Remember: \n se nayi line shuru hoti hai. write apne aap nayi line nahi lagata.
+
+   **(d) import json**
+- Rule: json ek toolbox hai jo dictionary ko file mein save karta hai aur wapas la deta hai.
+- Syntax: import json
+- Remember: bina import ke json.dump chalega nahi, NameError aayega.
+
+   **(e) json.dump() aur json.load()**
+- Rule: dump data ko file mein likhta hai. load file padh ke dictionary wapas deta hai.
+- Syntax: json.dump(data, f) aur loaded = json.load(f)
+- Remember: dump ke liye file "w" mode mein kholo, load ke liye "r" mode mein. f.write alag se nahi chahiye.
+
+   **(f) try / except**
+- Rule: try ke andar risky code, aur agar usme wohi error aaye jo except mein likha hai, toh except wala code chalta hai.
+- Syntax: try: ... except FileNotFoundError: x = {}
+- Remember: except ke saamne wohi error likhna hai jo sach mein aane waala hai. Galat naam likha toh program phir bhi crash hoga.
+
+   
 
 
 
@@ -189,7 +220,22 @@
    (e)  KeyError when deleting a contact that doesn't exist**
 - Cause: del contacts[name] on a name that is not in the dictionary.
 - Fix: if name in contacts: del contacts[name] else: print("Contact not found")
+
+5. **(a) FileNotFoundError**
+- Cause: maine "r" mode mein aisi file kholi jo exist hi nahi karti.
+- Fix: file ka naam aur folder check karo, pehle "w" se file bana lo, ya try/except use karo (Block 2 mein aayega).
+
+   **(b) io.UnsupportedOperation: not writable**
+- Cause: maine "r" mode mein khuli file mein f.write karne ki koshish ki.
+- Fix: likhna ho toh "w" ya "a" mode mein kholo.
    
+   **(c) json.decoder.JSONDecodeError**
+- Cause: data.json file mein quote ya bracket toot gaya, toh JSON padhi nahi ja saki.
+- Fix: file ko theek karo, ya "w" mode mein dobara dump karke naya bana do.
+
+   **(d) TypeError: Object of type set is not JSON serializable**
+- Cause: maine {"Aman","94568"} likha, comma ke saath, toh woh set ban gaya, dictionary nahi.
+- Fix: key aur value ke beech colon lagao: {"Aman": "94568"}.
 
 ## Questions to ask/Hints - 
 1. What happens when I not give int to age code ?
@@ -298,6 +344,13 @@ For including value - for name in contacts: print(name, contacts[name]) , Then O
 - Syntax: if name in contacts: print(contacts[name])
 - Remember: a for loop visits each item once and then stops. The loop that keeps going is while True.
 
+5. **(x) "w" mode meri file ko erase kyun karta hai?**
+- Rule: "w" ka matlab hai naya page shuru karo, isliye file khulte hi purana content mit jaata hai.
+- Syntax: open("test.txt", "w")
+- Remember: bina erase kiye add karna ho toh "a" use karo.
+So with is new to me. 'f' sounds like an objects in OOPs in C++.I got to know that f.(write) we write in that something  it gets added into the file under the write or append mode block. I already knew \n. I figured that f.read() just copies what is in the file, text is a variable, and we just printed it. print(text) showed me the Hello and second line outputs as expected, and the text file is in the Python daily folder. I did the experiment. chaniging w to a just kept adding the output every time i ran it. And switching back to w just erased and started from new, giving one output. I understadn the 2nd error log that i can;'nt make changes to a file under the read only mode block, but whta's with the first eorro log exp? I mean, with open, has'nt the nothing text file been created, even though there is nothing in it.
+**ANSWER - w and a hi file create karte hain!!!**
+
 
 
 
@@ -357,5 +410,38 @@ Define all three functions above the loop, and put only the calls inside it.
 contacts sits outside the functions, like tasks did. Writing contacts[name] = number inside a function changes that same dictionary, so you don't need anything special.
 The menu print lines go inside the loop, so they show every round.
 Compare choices as text: "1", "2", "3", "4".
+
+5. **(x) Contact book mein try aur with kyun chahiye?**
+- Rule: pehli baar contacts.json hoti hi nahi, aur "r" mode file nahi banata, toh FileNotFoundError aata. try/except ussi pe empty dictionary de deta hai. with file ko safely band kar deta hai.
+- Syntax: try: with open("contacts.json") as f: contacts = json.load(f) except FileNotFoundError: contacts = {}
+- Remember: "w" se load nahi karte, woh purana data mita deta hai.
+**(x) program shuru hote hi contacts load karna**
+- Rule: pehle file kholne ki koshish karo (try). File hai toh json.load se purane contacts aa jaate hain. File nahi hai toh except chalta hai aur contacts = {} ban jaata hai.
+- Syntax: try: with open("contacts.json", "r") as f: contacts = json.load(f) except FileNotFoundError: contacts = {}
+- Remember: dono cases mein baad mein contacts exist karta hai. f.read() sirf text deta hai, json.load dictionary deta hai.
+**(x) f.read() vs json.load(f)**
+- Rule: f.read() poori file ka text deta hai (str). json.load(f) us text se asli dictionary bana deta hai (dict).
+- Syntax: text = f.read() aur loaded = json.load(f)
+- Remember: type() se check kar sakte ho. text["Aman"] chalega nahi, loaded["Aman"] chalega.
+
+In day05_contacts.py (copied from your working Day 4 rebuild), add import json at the top and replace contacts = {} with the try / except load.
+Write save_contacts(): open "contacts.json" in "w" mode and use json.dump(contacts, f).THIS SAVE CONTACTS IS SO THAT THE CONTACTS ARE PUT IN A CONTACTS FILE(Jason file or nickname f) TO BE SAVED.
+Call save_contacts() at the end of add_contact() and delete_contact(), after the change.
+Test:
+Add two contacts, choose quit, run the file again, and choose Show all. The contacts should still be there.
+Delete contacts.json from the folder and run again. It should start empty with no crash.
+
+open("contacts.json", "w") opens (or creates) the file, and wipes the old page.
+json.dump(contacts, f) writes the whole current dictionary into it.
+
+Tidy: the add line
+
+You were unsure whether contacts[name] = number is needed. It's the only line that actually stores the contact. name and number are variables that live only inside the function, and that line connects them to the dictionary
+**I tried to build the contacts04 first from scratch..(I meant the day05, not copying the day04.) I was a bit confused for add contacts that i had to add the contacts[name] = number or not, and had to look at it to confrm. For the search all functions, i had to look up what the if conditooon demands when the contacts are empty. I forgot what syntax needed for del in delete function and had to look it up**
+
+
+
+
+
 
 
