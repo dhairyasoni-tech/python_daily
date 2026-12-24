@@ -231,6 +231,16 @@ GEMINI - **(a) open() and file modes ("w", "r", "a")**
 - Syntax: total = 0 aur total += expense["amount"]
 - Remember: += matlab total = total + ... ka short form. total = 0 loop ke andar rakha toh har round reset ho jaata hai.
 
+   **(e) JSON mein list save/load**
+- Rule: json list of dictionaries ko bhi waise hi save karta hai jaise dictionary ko.
+- Syntax: expenses = json.load(f) aur json.dump(expenses, f)
+- Remember: fallback ab expenses = [] hota hai (list), contacts wale {} se alag.
+
+   **(f) key ka naam har jagah same rakho**
+- Rule: dictionary banate waqt aur padhte waqt key bilkul same honi chahiye (capital/small bhi).
+- Syntax: {"item": item, "amount": amount} aur expense["item"]
+- Remember: purani saved file mein purani key rehti hai. Naam badlo toh file bhi delete karo.
+
    
 
 
@@ -339,6 +349,14 @@ GEMINI - **(a) open() and file modes ("w", "r", "a")**
    **(d) TypeError: unsupported operand type(s) for +=: 'int' and 'str'**
 - Cause: amount quotes mein "20" likha tha, toh woh text ban gaya.
 - Fix: amount number rakho (bina quotes), ya input ko int() se convert karo.
+
+   **(e) TypeError: unsupported operand type(s) for +=: 'int' and 'str'**
+- Cause: input se amount text mein aaya aur maine usse int() mein convert nahi kiya, toh total += mein text add karne ki koshish hui.
+- Fix: amount = int(input(...)) likho. Agar JSON mein pehle se text save ho gaya hai, toh expenses.json delete karke dobara chalao.
+
+   **(f) KeyError: 'item' (key ka naam match nahi hua)**
+- Cause: add karte waqt "Item" likha, dikhate waqt "item".
+- Fix: dono jagah same naam rakho, aur purani JSON file delete karo.
 
 ## Questions to ask/Hints - 
 1. What happens when I not give int to age code ?
@@ -482,6 +500,51 @@ So with is new to me. 'f' sounds like an objects in OOPs in C++.I got to know th
 - Rule: ek hi item (jaise tea) kai baar aa sakta hai. Plain dictionary mein dusri entry pehli ko mita deti hai, toh total galat ho jaata.
 - Syntax: [{"item": "tea", "amount": 20}, {"item": "tea", "amount": 20}]
 - Remember: list entries ka order aur repeats bachati hai. Har dictionary ek entry ki details label karta hai.
+
+**VARIATION** - 
+
+### Error log (Day 6 — Variation)
+
+**(a) `if item in expense:` hamesha False aaya**
+- Cause: Dictionary par `in` lagane se Python sirf **keys** (`"Item"`, `"amount"`) check karta hai, values (`"tea"`) nahi.
+- Fix: Value compare karne ke liye `if expense["Item"] == item:` likho (capital/small letter exact match hona chahiye).
+
+**(b) `expense["item", "amount"]` — ek bracket mein do keys**
+- Cause: Ek hi dictionary lookup mein comma lagakar do keys likh di.
+- Fix: Ek baar mein ek hi key nikaalo. `if` ne `"Item"` pehle hi check kar liya hai, toh `+=` mein sirf `expense["amount"]` add karo.
+
+**(c) `else:` aur `print()` loop ke andar rakhna**
+- Cause: Har bill check hote waqt `else:` chala aur `"No such item present."` har round mein print ho gaya.
+- Fix: `else:` hata do aur `print(itemTotal)` ko loop ke bahar rakho, taaki final total sirf ek baar print ho (agar koi match nahi mila toh `0` print hoga).
+
+Suppose your list has 3 bills:
+[{"Item": "tea", "amount": 20}, {"Item": "bus", "amount": 15}, {"Item": "tea", "amount": 20}]
+
+You pick up one bill (expense) at a time:
+
+Round 1: expense is {"Item": "tea", "amount": 20}.
+
+if checks: is expense["Item"] == "tea"? Yes.
+
+So Python runs the indented line and grabs only expense["amount"] (20).
+
+itemTotal becomes 0 + 20 = 20.
+
+Round 2: expense is {"Item": "bus", "amount": 15}.
+
+if checks: is expense["Item"] == "tea"? No.
+
+Python skips the += line completely. itemTotal stays 20.
+
+Round 3: expense is {"Item": "tea", "amount": 20}.
+
+if checks: is expense["Item"] == "tea"? Yes.
+
+Python grabs expense["amount"] (20) and adds it.  **BECUASE LIST ITEM 3 (3RD EXPENSE DICT.) MEIN SIRF EK HI AMOUNT HAI, JO HAI 20!!!**
+
+itemTotal becomes 20 + 20 = 40.
+
+Loop ends: Now (outside the loop) Python prints itemTotal → 40.
 
 
 
@@ -633,7 +696,9 @@ We have to build an expense tracker - Menu: 1. Add expense, 2. Show all, 3. Show
 Which three jobs become functions? - Add, show all, total 
 - for adding , pehle input lo, fir .append se add karo
 - for showing, if expense is empty, print no expenses yet, else for expense karke print karo expense. For loop lagate hi expense is the order selected from the expenses list. Hence, ab expense se directly item and accont likh sakhte hai, as expenses acts as an diary here.
-- show total mein total for loop ke upar 0, then loop chalte hi saare amount + 0 ho jaega
+- show total mein total for loop ke upar 0, then loop chalte hi saare amount + 0 ho jaega 
+Variation upar likha hai
+
 
 
 

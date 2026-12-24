@@ -4,3 +4,4 @@
 - Day 3: to-do menu with lists, functions, while True and break. 
 - Day 4: contact book with dictionaries.
 - Day 5: contacts saved to a JSON file + edit feature.
+- Day 6: expense tracker with JSON save/load, rebuild, and per-item total
