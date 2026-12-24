@@ -154,15 +154,15 @@
 #2 If Directly missing = {"Aman","94568"}, then also same output, as r cannot create files itslef    
 
 #Understand json.load(f)
-import json
-data = {"Aman":"94576","Riya":"87569"}
-with open("data.json","r") as f:
-    text = f.read()
-print(text)
-print(type(text))
-with open("data.json","r") as f:
-    loaded = json.load(f)
-print(loaded)
-print(type(loaded)) 
+#import json
+#data = {"Aman":"94576","Riya":"87569"}
+#with open("data.json","r") as f:
+#    text = f.read()
+#print(text)
+#print(type(text))
+#with open("data.json","r") as f:
+#    loaded = json.load(f)
+#print(loaded)
+#print(type(loaded)) 
 #The double quotes are the file's own characters, and the single quotes are how Python displays a dictionary. They look alike, but only loaded can be used as loaded["Aman"].
     

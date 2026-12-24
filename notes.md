@@ -175,6 +175,7 @@
 - Syntax: contacts[name] = number
 - Remember: name aur number sirf function ke andar ke variables hain. Ye line na ho toh kuch save nahi hota.
 
+
 GEMINI - **(a) open() and file modes ("w", "r", "a")**
 - Rule: File ko open karta hai. `"w"` purana sab mita kar naya likhta hai, `"a"` end mein jodta hai, aur `"r"` sirf padhta hai.
 - Syntax: `open("contacts.json", "w")`
@@ -209,6 +210,26 @@ GEMINI - **(a) open() and file modes ("w", "r", "a")**
           contacts = json.load(f)
   except FileNotFoundError:
       contacts = {}
+
+6.  **(a) list of dictionaries**
+- Rule: list har entry ko order mein rakhti hai (repeats bhi). Har entry ek chhota dictionary hai jisme uski details label ke saath hoti hain.
+- Syntax: expenses.append({"item": "tea", "amount": 20})
+- Remember: plain dictionary mein dusra "tea" pehle wale ko replace kar deta hai. List of dicts mein dono entries bachti hain.
+
+   **(b) list se dictionary tak do step mein**
+- Rule: pehle list se position se entry nikalo, phir dictionary se key se value.
+- Syntax: expenses[0]["item"]
+- Remember: expenses[0] poora dictionary deta hai. expenses[0]["item"] sirf uski value ("tea").
+
+   **(c) for loop mein expense**
+- Rule: for expense in expenses mein expense ek item hota hai, aur wo ek dictionary hai.
+- Syntax: for expense in expenses: print(expense["item"], expense["amount"])
+- Remember: loop ke andar expense use karo, expenses nahi. expenses poori list hai.
+
+   **(d) total nikalna (+=)**
+- Rule: pehle total = 0 loop ke bahar, phir loop mein har amount add karo.
+- Syntax: total = 0 aur total += expense["amount"]
+- Remember: += matlab total = total + ... ka short form. total = 0 loop ke andar rakha toh har round reset ho jaata hai.
 
    
 
@@ -302,6 +323,22 @@ GEMINI - **(a) open() and file modes ("w", "r", "a")**
    **(e) NameError: name 'contacts' is not defined**
 - Cause: `try:` block mein sirf `json.load(f)` likha, `contacts = json.load(f)` nahi likha. File mil gayi toh `except` skip ho gaya aur `contacts` kabhi bana hi nahi.
 - Fix: Hamesha `contacts = json.load(f)` likho taaki loaded dictionary variable mein store ho.
+
+6. **(a) TypeError: list indices must be integers or slices, not str**
+- Cause: maine poori list ko word se access kiya: expenses["amount"].
+- Fix: list ko position do, expenses[0]["amount"], ya loop ke andar expense["amount"] use karo.
+
+   **(b) Total galat aaya, koi error nahi (sirf last amount)**
+- Cause: total = 0 loop ke andar likha tha, toh har round reset hua.
+- Fix: total = 0 loop se pehle likho.
+
+   **(c) NameError: name 'total' is not defined**
+- Cause: total = 0 likha hi nahi, aur += ko pehle se maujood value chahiye.
+- Fix: loop se pehle total = 0 likho.
+
+   **(d) TypeError: unsupported operand type(s) for +=: 'int' and 'str'**
+- Cause: amount quotes mein "20" likha tha, toh woh text ban gaya.
+- Fix: amount number rakho (bina quotes), ya input ko int() se convert karo.
 
 ## Questions to ask/Hints - 
 1. What happens when I not give int to age code ?
@@ -436,6 +473,15 @@ So with is new to me. 'f' sounds like an objects in OOPs in C++.I got to know th
 - Rule: `f.write()` sirf plain string likh sakta hai, dictionary nahi.
 - Syntax: `json.dump()` / `json.load()`
 - Remember: JSON dictionary ko save karke wapas exact dictionary bana deta hai, bina extra mehnat ke.
+
+  - What "w" does when saving contacts
+
+   "w" opens contacts.json, wipes whatever was there, and json.dump then writes the complete current dictionary onto the blank page.
+
+6. **(x) Expenses ke liye list of dicts kyun, plain dictionary kyun nahi?**
+- Rule: ek hi item (jaise tea) kai baar aa sakta hai. Plain dictionary mein dusri entry pehli ko mita deti hai, toh total galat ho jaata.
+- Syntax: [{"item": "tea", "amount": 20}, {"item": "tea", "amount": 20}]
+- Remember: list entries ka order aur repeats bachati hai. Har dictionary ek entry ki details label karta hai.
 
 
 
@@ -580,6 +626,14 @@ You were unsure whether contacts[name] = number is needed. It's the only line th
    IF "6": print bye and BREAK
    ELSE: print "Invalid choice"
 
+6. Plan - expense is the notebook jismein account rekhte hain. that's a list. Ismein har ek page ek dictionary ke baraber hai, jismein har ek expense likha rehta hai (tea or bus etc)
+
+We have to build an expense tracker - Menu: 1. Add expense, 2. Show all, 3. Show total, 4. Quit.
+
+Which three jobs become functions? - Add, show all, total 
+- for adding , pehle input lo, fir .append se add karo
+- for showing, if expense is empty, print no expenses yet, else for expense karke print karo expense. For loop lagate hi expense is the order selected from the expenses list. Hence, ab expense se directly item and accont likh sakhte hai, as expenses acts as an diary here.
+- show total mein total for loop ke upar 0, then loop chalte hi saare amount + 0 ho jaega
 
 
 
