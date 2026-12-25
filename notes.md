@@ -503,6 +503,8 @@ So with is new to me. 'f' sounds like an objects in OOPs in C++.I got to know th
 
 **VARIATION** - 
 
+7. - You also moved contacts.json and expenses.json into the scratch folder. Nothing is broken. Your programs look for those files in the main folder, so the next time you run a program it won't find them and will start with an empty list. It then creates fresh files in the main folder. They're only practice data, so that's fine. Just don't be surprised when old contacts seem gone.
+
 ### Error log (Day 6 — Variation)
 
 **(a) `if item in expense:` hamesha False aaya**
