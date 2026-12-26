@@ -1,42 +1,42 @@
 # python-daily
 This repo is about learning python, moving towards attaining a Good understanding of the working of the language, to obtain this skillset for pursuing a future in AI Engg.
 ## What's inside 
-- **DAY01** - **day01_age.py**
+- **DAY01** - `day01_age.py`
 
  A simple program learning about **conditional** statements to be run on specific conditions**(generally one time)** like **if - else**, with learning user inputing of string (input()) and **integer (int(input()))**. Made a program to determine **voting by age**.
 
- **day01_evenodd.py** 
+ `day01_evenodd.py`
  
  A variation rebuild of **even odd number detection**.
-- **DAY02** - **day02_guess.py** 
+- **DAY02** - `day02_guess.py` 
 
 Built a **guessing game**, with importing **random module** and **randint** tool.
-- **DAY03** - **day03_todo.py**
+- **DAY03** - `day03_todo.py`
 
  Made a **to-do list planner** program using **lists** and making **functions**, Learnt to make a **Menu**.
 
- **day03_rebuild.py**
+ `day03_rebuild.py`
 
  Rebuilt **todo** program by memory and understanding.
-- **DAY04** - **day04_contacts.py**
+- **DAY04** - `day04_contacts.py`
 
 Made a **contactlist** program using **dictionaries {}** 
 
-**day04_rebuild.py**
+`day04_rebuild.py`
 
 Rebuilt the code by memory, and added a variation by refining the user input by if - else , and adding a **delete contacts** function.
-- **DAY05** - **day05_contacts.py**
+- **DAY05** - `day05_contacts.py`
 
-Learnt to import **json** and saved the contacts dictionary (contactbook) into a **json file** using **json.dump()** and  made a **save contacts** function using it. **json.load()** loads the file contents back into the dictionary, or simply reads it back at startup.
+Learnt to import **json** and saved the contacts dictionary (contactbook) into a **json file** using `json.dump()` and  made a **save contacts** function using it. `json.load()` loads the file contents back into the dictionary, or simply reads it back at startup.
 
-**day05_rebuild.py**
+`day05_rebuild.py`
 
 Rebuilt the program by memory and added a variation to **edit contacts** in the contactbook.
-- **DAY06** - **day06_expenses.py**
+- **DAY06** - `day06_expenses.py`
 
 Made an **expense-tracker** program using **list of dictionaries**  with functions to **add expense**, **show total** of the expenses, **save expenses** and to **show expense list** . Saved the expense list in a **json** file.
 
-**day06_rebuild.py**
+`day06_rebuild.py`
 
 Rebuilt the program by memory, added a **per item expense** function as a variation.
 
