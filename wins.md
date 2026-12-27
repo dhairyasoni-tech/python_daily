@@ -4,5 +4,6 @@
 - Day 3: to-do menu with lists, functions, while True and break. 
 - Day 4: contact book with dictionaries.
 - Day 5: contacts saved to a JSON file + edit feature.
-- Day 6: expense tracker with JSON save/load, rebuild, and per-item total
+- Day 6: expense tracker with JSON save/load, rebuild, and per-item total.
 - Day 7: tidied the repo, wrote the README, recall check done.
+- Day 8: first live web API call, requests, handling 404 & None, building and rebuilding the GitHub profile checker.

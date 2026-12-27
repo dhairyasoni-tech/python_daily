@@ -167,8 +167,14 @@
 #The double quotes are the file's own characters, and the single quotes are how Python displays a dictionary. They look alike, but only loaded can be used as loaded["Aman"].
 
 #UNDERSTADING `in` 
-print("te" in "tea")
-print("te" == "tea" )
-expense = {"Item":"tea", "amount":20}
-print("Item" in expense)
-     
+#print("te" in "tea")
+#print("te" == "tea" )
+#expense = {"Item":"tea", "amount":20}
+#print("Item" in expense)
+
+#Warmup    
+#names = ["tea","bus","chai"] 
+#print(names[0])
+#print(names[2])
+#print(len(names))
+#print(list(range(3)))

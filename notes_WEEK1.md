@@ -503,7 +503,7 @@ So with is new to me. 'f' sounds like an objects in OOPs in C++.I got to know th
 
 **VARIATION** - 
 
-7. - You also moved contacts.json and expenses.json into the scratch folder. Nothing is broken. Your programs look for those files in the main folder, so the next time you run a program it won't find them and will start with an empty list. It then creates fresh files in the main folder. They're only practice data, so that's fine. Just don't be surprised when old contacts seem gone.
+ - You also moved contacts.json and expenses.json into the scratch folder. Nothing is broken. Your programs look for those files in the main folder, so the next time you run a program it won't find them and will start with an empty list. It then creates fresh files in the main folder. They're only practice data, so that's fine. Just don't be surprised when old contacts seem gone.
 
 ### Error log (Day 6 — Variation)
 
@@ -701,6 +701,16 @@ Which three jobs become functions? - Add, show all, total
 - show total mein total for loop ke upar 0, then loop chalte hi saare amount + 0 ho jaega 
 Variation upar likha hai
 
+8. - What are we making - A github profile tracker.
+   - What are we storing while the program runs? **Ans** - We are using API to call information about a users github progile, and put it in a A  LIST OF VALID USERNAMES.
+   - data (dictionary) — temporary. Created by response.json() inside check_user() to hold one user's profile fields (login, bio, followers, etc.).
+
+   history (list) — lives at the top of the file (history = []) for the whole run, storing just the valid usernames you checked (like ["dhairyasoni-tech", "octocat"]).
+   - What are the 3 menu options? **Ans** - 1. Check a GitHub profile
+                                            2. Show checked history
+                                            3. Quit
+   - 200 means that username is found, 404  no username found, and anything else, then we just print the status code at the end
+   
 
 
 
