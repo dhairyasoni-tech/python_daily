@@ -13,10 +13,10 @@ def check_user():
         name = data.get("name")  # Stored as variable so we can check if the keys name and bio have any value. the key "name" has value set as
                                  # the variable 'name' , and the same with bio.
         bio = data.get("bio")
-        if name in None:     ##** NAME == NONE ALSO WORKS!!!!    # Notice why data.get("bio", "Not set") alone won't fix your profile here, Block 2 catch strikes again! 
+        if name is None:     ##** NAME == NONE ALSO WORKS!!!!    # Notice why data.get("bio", "Not set") alone won't fix your profile here, Block 2 catch strikes again! 
                  #Because "bio" exists with null, .get() returns None instead of the fallback, which is why we need the if bio == None: check.
             name = "Not set" 
-        if bio in None:
+        if bio is None:
             bio = "Not set"    
         print("Login:", data.get("login"))
         print("Name:", name)  #name = "Not set" only changes that variable name—it does not touch the data dictionary. Inside data, "name" and "bio" are still None. name = jo kiya, wo srif copy karta hai None data ko.

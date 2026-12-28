@@ -186,3 +186,231 @@ if username not in history:
 
 **(Q9) `not in` toh naya hai — duplicate check karne ke liye yahan `for` loop kyun nahi use kiya?**
 - **Jawab:** `in` aur `not in` andar hi andar poori list check karke 1 line mein `True`/`False` bata dete hain. Manual `for` loop se wahi kaam 5–6 lines mein hota (`found = False`, loop, `if`, etc.). Rule: sirf Yes/No check karna ho toh `in` / `not in`; har item pe kuch action karna ho (print ya total) toh `for` loop.
+
+
+
+## Day 9 — Crash-Proof APIs with `try / except` (Blocks 1, 2 & 3 Master Notes)
+
+### 0. Poora Day 9 Ek Nazar Mein (Timeline & Story — Padhte Hi Sab Yaad Aa Jaye)
+- **Setup & Split Notes:** Aaj se notes `notes_WEEK1.md` aur `notes_WEEK2.md` mein split ho gaye. Day 8 ke warm-up loose ends (`len(history) == 0` aur duplicate check) raat ko hi verify ho chuke the.
+- **Block 1 (`scratch/scratch_net.py` — Pehla `try / except`):** Valid URL `"https://api.github.com/users/octocat"` pe `Status: 200` mila. Phir URL mein jaan-boojh ke typo daala (`api.githubb.com`) → crash nahi hua, `except` chala aur `NameResolutionError` (`getaddrinfo failed`) mila.
+- **Block 2 (`scratch/scratch_net.py` — Break It On Purpose + Specific Buckets):**
+  1. Valid URL wapas rakhke **Wi-Fi 10s band** kiya → wahi `NameResolutionError` mila, par is baar wajah alag thi (DNS server tak pahunch hi nahi paye).
+  2. Wi-Fi on karke **`timeout=0.001`** kiya → bilkul naya error `ConnectTimeoutError` mila.
+  3. Ek single `RequestException` ki jagah **3 stacked `except` blocks** lagaye (`Timeout`, `ConnectionError`, `RequestException as e`), taaki user ko neat messages dikhein.
+- **Block 3 (`day09_github.py` — Crash-Proof GitHub Profile Checker):**
+  1. **Planning:** Pehle 3 sawalon se design socha — wahin pakda gaya ki `if response.status_code == 200:` ko `except` ke *baad* nahi, `try:` ke *andar* rakhna hai.
+  2. **Piece 1 (Core):** `404` bug (missing `/`), hidden `location.get` typo, `in None` (`TypeError`), aur missing 3rd `except` — sab solve karke Wi-Fi on (`octocat`) + Wi-Fi off dono tests pass kiye.
+  3. **Piece 2 (Full App):** `show_history()` + `while True:` menu joda, `is` ko menu mein try karke `SyntaxWarning` firsthand dekha, aur saare 4 edge-case tests pass kiye (including apna smart test: Wi-Fi off pe *naya* username `dhairyasoni-tech` check karna!).
+
+---
+
+### 1. Hinglish Hinted Pseudocode (Rebuild Yaad Rakhne Ke Liye)
+1. **Top setup:** `import requests` aur `history = []` (loop ke **bahar**, taaki RAM mein history har menu turn ke baad zinda rahe).
+2. **`check_user()` function:**
+   - `username` input lo aur base URL `"https://api.github.com/users/"` (end mein `/` mat bhoolna!) ke saath `+` karke `url` banao.
+   - **`try:` block (jo bhi crash ho sakta hai + jis cheez ko `response` chahiye, sab yahin):**
+     - `response = requests.get(url, timeout=5)`
+     - `if response.status_code == 200:`
+       - Sabse pehli line: `data = response.json()`
+       - `name`, `bio`, `location` ko `data.get(...)` se nikaalo (`location.get` mat likhna!).
+       - Teeno ko `if var is None:` se `"Not set"` banao (`is` with `s`, `in` nahi!).
+       - Clean variables (`name`, `bio`, `location`) + `login`, `public_repos`, `followers` print karo.
+       - Duplicate guard (`if username not in history:`) sirf `200` ke andar lagake `history.append(username)` karo.
+     - `elif response.status_code == 404:` → `"User not found."`
+     - `else:` → `"Error:", response.status_code`
+   - **3 `except` blocks (specific upar, parent neeche):**
+     - `requests.exceptions.Timeout` → `"Server took too long."`
+     - `requests.exceptions.ConnectionError` → `"Check URL/Internet Connection"`
+     - `requests.exceptions.RequestException as e` → `"Network Error:", e`
+3. **`show_history()` function:**
+   - `if len(history) == 0:` → `"No profiles searched yet."`
+   - `else:` → `for username in history:` print karo.
+4. **`while True:` menu (function ke bahar, `try/except` se alag):**
+   - `choice` ko hamesha `==` se compare karo (`"1"`, `"2"`, `"3"`), `is` se nahi!
+
+---
+
+### 2. Core Concepts & Rules (Saare New Ideas, Analogies & Why Nots)
+
+#### (a) `404` vs Real Network Crash (`if / elif / else` vs `try / except`)
+- **Analogy:** Tum = program, URL = order, `requests` = delivery boy/app, GitHub server = kitchen, `response` = parcel.
+  - **`404` (`if / elif / else`):** Delivery boy parcel sahi salamat laaya hai, bas label pe `404` (Not Found) likha hai. Koi crash nahi hua.
+  - **Network crash (`try / except`):** Delivery bike hi raste mein ruk gayi (Wi-Fi band, galat address, server hung/down) — **koi parcel aaya hi nahi**, toh `status_code` check karne ka mauka hi nahi milta.
+- **Why not sirf `if / else`?** Wi-Fi band hone pe `requests.get()` wahi line pe red crash dekar poora program maar deta hai; code `if` tak pahunchta hi nahi.
+
+#### (b) `try / except` Flow & `timeout=` Parameter
+- **`try:` ke andar:** Risky line (`requests.get(url, timeout=5)`) aur woh saari lines jo uske result (`response`) pe depend karti hain.
+- **Skip rule:** Jaise hi `try:` ki kisi line pe crash hota hai, Python **turant** `try:` ki baaki saari lines skip karke matching `except:` pe kood jaata hai.
+- **`timeout=5` kyun zaroori hai?** `requests` library mein **koi default timeout nahi hota**. Agar `timeout=` na do aur server freeze ho jaye, toh program bina ruke atka reh sakta hai. Normal apps mein usually `timeout=5` ya `timeout=10` rakhte hain. Test ke liye `timeout=0.001` (1 ms) diya toh healthy GitHub server bhi connect nahi ho paya.
+
+#### (c) `requests.exceptions` Hierarchy — Umbrella vs Specific Buckets & Behind-the-Scenes `urllib3`
+- **`requests` ka kaam:** Andar hi andar `requests` ek lower-level helper library **`urllib3`** use karta hai (jo asli network ka kaam karti hai). `urllib3` messy errors deta hai (`NameResolutionError`, `ConnectTimeoutError`). `requests` un sabko saaf buckets mein wrap kar deta hai:
+  - **`requests.exceptions.Timeout`** ← wraps `ConnectTimeoutError` (server ne `timeout=` clock ke andar reply nahi diya; delivery boy wait karke laut aaya).
+  - **`requests.exceptions.ConnectionError`** ← wraps `NameResolutionError` (server tak connect hi nahi hue — Wi-Fi off, fake URL, dead server; delivery boy ko restaurant mila hi nahi ya ghar se nikal hi nahi paya).
+  - **`requests.exceptions.RequestException`** ← **Parent Umbrella / Family Surname** jo upar dono + baaki sab `requests` glitches pakad leta hai.
+- **`as e` (Error ka nickname):** `except requests.exceptions.RequestException as e:` error message ko `e` variable mein daalta hai (jaise `import ... as r`). Debugging ke liye mast hai, end-user ke liye ganda (`HTTPSConnectionPool... 0x...`).
+- **ORDER RULE (Bahut Important!):** Python `except` blocks **upar se neeche** check karta hai aur **pehle match pe ruk jaata hai**. Isliye:
+  - Specific errors (`Timeout`, `ConnectionError`) **hamesha upar**.
+  - Parent (`RequestException`) **sabse neeche**.
+  - *(Agar parent upar rakh diya toh neeche wale neat messages dead code ban jayenge!)*
+
+```python
+try:
+    response = requests.get(url, timeout=5)
+    print("Status:", response.status_code)
+except requests.exceptions.Timeout:
+    print("Server took too long.")
+except requests.exceptions.ConnectionError:
+    print("Check URL/Internet Connection")
+except requests.exceptions.RequestException as e:
+    print("Network Error:", e)
+```
+
+#### (d) `try / except` ki Exact Placement (Function vs `while True:` vs After `except`)
+- **`if response.status_code == 200:` kahan?** `try:` ke **andar**, `requests.get()` ke theek neeche.
+  - *Why not `except` ke baad?* Agar Wi-Fi band hua aur `requests.get()` fail ho gaya, toh `response` variable kabhi banega hi nahi → `except` chalne ke baad Python neeche jaake `UnboundLocalError` se crash ho jayega.
+- **`try / except` kahan?** `check_user()` function ke **andar** (sirf network call ke around), `while True:` ke **bahar nahi**.
+  - *Why not `while True:` ke bahar?* Agar ek lookup pe Wi-Fi gira aur `try/except` bahar hua, toh poora loop toot jaata hai aur app band ho jaata hai (saari RAM `history` gayab). Andar rakhne se sirf ek lookup abort hota hai, menu zinda rehta hai aur purani `history` safe rehti hai.
+- **`history.append(username)` kahan?** Sirf `if response.status_code == 200:` ke andar (jo khud `try:` ke andar hai), taaki `404` ya Wi-Fi off pe fake/failed username kabhi save na ho.
+- **Note on design intent:** Menu zinda rakhna aur failed usernames na save karna **reliability aur user experience** ka matter hai (security ka nahi).
+
+#### (e) The Big 3-Way Comparison: `is` vs `==` vs `in` (Aaj Ka Sabse Useful Table!)
+
+| Operator | Kya Check Karta Hai | Kab Use Karein | Example | Trap / Warning |
+| :--- | :--- | :--- | :--- | :--- |
+| **`is`** / **`is not`** | **Identity** — kya RAM mein dono literally **ek hi object** hain? | `None` (standard Python habit: `is None`), kabhi-kabhi `True`/`False`. | `if bio is None:` | Strings/numbers pe mat lagao (`choice is "1"` gives `SyntaxWarning` — `input()` se bani lambi strings alag copy ho sakti hain aur `False` de sakti hain). |
+| **`==`** / **`!=`** | **Value** — kya dono ki keemat/text barabar hai? | Strings, numbers, lists, dicts compare karne ke liye. | `if choice == "1":` `if status_code == 200:` | Single `=` mat likhna (`SyntaxError`). |
+| **`in`** / **`not in`** | **Membership** — kya ye item kisi container (list/dict/string) ke andar hai? | List duplicates rokne ya dict keys check karne ke liye. | `if username not in history:` | `None` koi container nahi hai — `if name in None:` pe `TypeError` aata hai! |
+
+- **Real-life analogy (`is` vs `==`):**
+  - `==` = *"Kya in dono ₹100 notes ki value ₹100 hai?"* (Haan, alag-alag notes hon phir bhi).
+  - `is` = *"Kya hum dono literally ek hi physical ₹100 note ki taraf ishara kar rahe hain?"*
+  - Poori Python mein `None` ka sirf **ek hi single copy** hota hai RAM mein, isliye `is None` hamesha reliable hai.
+
+---
+
+### 3. Mera Complete Error & Slip Log (Blocks 1, 2 & 3 — Sab Ek Jagah!)
+
+**(1) `"Network Problm "` string typo** *(Block 1 — `scratch_net.py` line 8)*
+- **Kya hua:** `"Problem"` mein `e` chhoot gaya tha.
+- **Fix:** Block 2 mein `"Network Problem "` kar diya.
+
+**(2) Comment misunderstanding: DNS "not found" vs "no address found"** *(Block 1/2 — `scratch_net.py` line 3)*
+- **Kya hua:** `api.githubb.com` pe comment likh diya `#NameResolutionError - DNS server not gound for githubB.` (typo `gound` + thoda off explanation).
+- **Exact farak (correct fix):**
+  - `api.githubb.com` (Wi-Fi ON): DNS server **mil gaya tha**, bas phonebook mein fake naam `api.githubb.com` ka koi address nahi tha.
+  - `api.github.com` (Wi-Fi OFF): Laptop DNS server tak **pahunch hi nahi paya** (`getaddrinfo failed`).
+
+**(3) `NameResolutionError` (`[Errno 11001] getaddrinfo failed`)** *(Blocks 1 & 2)*
+- **Kya hua:** Do bilkul alag galtiyon (typo URL aur Wi-Fi off) pe ek hi error dikha.
+- **Fix:** URL spelling aur internet dono check karo; code mein `requests.exceptions.ConnectionError` pakadta hai.
+
+**(4) `ConnectTimeoutError` (`connect timeout=0.001`)** *(Block 2)*
+- **Kya hua:** 1 millisecond mein GitHub server connect nahi ho paya.
+- **Fix:** Normal timeout (`timeout=5`) rakho; code mein `requests.exceptions.Timeout` pakadta hai.
+
+**(5) Planning error: `if response.status_code == 200:` ko `except` ke baad rakhna socha** *(Block 3 Plan)*
+- **Kya hua:** Coding se pehle answer diya ki `status_code` check `except` blocks ke *baad* aayega.
+- **Why wrong:** Wi-Fi off pe `requests.get()` fail → `response` variable banega hi nahi → `except` ke baad `if response.status_code` chalte hi `UnboundLocalError`.
+- **Fix:** `if / elif / else` ko `try:` ke andar rakho.
+
+**(6) Planning wording slips** *(Block 3 Plan)*
+- `Exceptions.exception` likha tha → sahi naam: `requests.exceptions.RequestException`.
+- "Menu should restart" bola → sahi idea: menu **continue** karega (restart nahi, warna `history` ud jayegi).
+- "Security issue" bola → yeh **reliability / UX** issue hai.
+
+**(7) `404` on real users (`dhairyasoni-tech`, `octocat`) — Missing `/` in URL** *(Block 3 Piece 1 — `day09_github.py` line 5)*
+- **Kya hua:** `url = "https://api.github.com/users" + username` se URL ban gaya `"https://api.github.com/usersoctocat"` → GitHub ne `404` diya.
+- **Fix:** End mein slash lagao: `"https://api.github.com/users/" + username`.
+
+**(8) Hidden bug: `location = location.get("location")`** *(Block 3 Piece 1 — `day09_github.py` line 12)*
+- **Kya hua:** `data.get("location")` ki jagah galti se `location.get(...)` likh diya.
+- **Cool lesson:** Ye crash tab tak *chhupa raha* jab tak `404` fix nahi hua, kyunki Python kabhi `if 200:` block ke andar ghusa hi nahi tha! Bug fix karne se pehle kabhi assume mat karo ki unreached lines sahi hain.
+- **Fix:** `location = data.get("location")`.
+
+**(9) Missing 3rd `except` block** *(Block 3 Piece 1)*
+- **Kya hua:** First pass mein `Timeout` aur `ConnectionError` likhe, par fallback `except requests.exceptions.RequestException as e:` chhoot gaya tha.
+- **Fix:** Neeche `RequestException as e:` safety net add kiya.
+
+**(10) `TypeError: argument of type 'NoneType' is not a container or iterable`** *(Block 3 Piece 1 — lines 13, 15, 17)*
+- **Kya hua:** Claude ke note `is None` ko jaldi mein `in None` padh liya, aur `if name in None:` likh diya.
+- **Fix:** `in` (with `n`) ko **`is`** (with `s`) kiya: `if name is None:`.
+
+**(11) `SyntaxWarning: "is" with 'str' literal. Did you mean "=="?`** *(Block 3 Piece 2 — lines 48, 50, 52)*
+- **Kya hua:** Menu mein `is` test karne ke liye `if choice is "1":`, `elif choice is "2":`, `elif choice is "3":` likh diya.
+- **Why did it still work?** Python kuch chhoti (1-char) strings ko RAM mein reuse/recycle kar leta hai (interning), toh luck se chal gaya — par multi-char strings (`input()`) ke saath `is` fail ho sakta hai.
+- **Fix:** Lines 48, 50, 52 pe `is` → `==` karo (`is None` lines 13/15/17 pe rehne do!).
+
+**(12) Real sneaky bug STILL hiding in `day09_github.py` (Case sensitivity!)**
+- **Kya hua:** Agar koi pehle `"octocat"` check kare aur phir `"Octocat"` (capital `O`): GitHub dono pe `200` dega (same profile), par Python dono ko **alag strings** samjhega → `history` mein dono save ho jayenge!
+- **Future fix:** Ya toh `username.lower()` use karo, ya `history` mein `data.get("login")` store karo.
+
+---
+
+### 4. Saare Doubts, Questions, Predictions & Answers (Blocks 1, 2 & 3)
+
+**(Q1) Claude ne Wi-Fi off karne ko nahi bola tha Block 1 mein — kya try karoon?**
+- **Jawab:** Haan, par pehle URL ko wapas sahi `"https://api.github.com/users/octocat"` karo. Ek time pe ek hi cheez todo (isolate variables), warna pata nahi chalega ki error typo se aaya ya Wi-Fi se. Claude ne Wi-Fi off Block 2 ke liye bachaya tha taaki chat beech mein disconnect na ho.
+
+**(Q2) Prediction — `api.githubb.com` pe `try` chalega ya `except`?**
+- **Jawab:** `except` (sahi predict kiya!). `NameResolutionError` catch hua bina red crash ke.
+
+**(Q3) Prediction — `timeout=0.001` pe same `NameResolutionError` aayega ya alag error?**
+- **Jawab:** Alag error (`ConnectTimeoutError`) — sahi predict kiya! Aur dono ko ek hi `RequestException` ne pakad liya kyunki woh parent umbrella hai.
+
+**(Q4) "You never told me about `Timeout` and `ConnectionError`!" (Fair callout)**
+- **Jawab:** `Timeout` = connect/reply mein time limit khatam. `ConnectionError` = connect hi nahi ho paaye (Wi-Fi off, galat URL, dead server). `RequestException` = dono ka parent umbrella.
+
+**(Q5) Terminal mein `NameResolutionError` aaya tha, toh `except` mein `NameError` ya `NameResolutionError` kyun nahi likha?**
+- **Jawab:** Do alag cheezein:
+  1. Python ka **`NameError`** internet error nahi hai — woh sirf tumhare apne variable name typo pe aata hai (`print(usernam)`).
+  2. **`NameResolutionError`** aur **`ConnectTimeoutError`** neeche ki helper library **`urllib3`** ke errors hain. `requests` un messy errors ko wrap karke apne clean buckets (`ConnectionError` aur `Timeout`) mein daal deta hai.
+
+**(Q6) Brain teaser — Agar `except requests.exceptions.RequestException as e:` ko sabse UPAR rakh dein toh kya hoga?**
+- **Jawab:** Sahi guess kiya! Wahi sabse pehle saare errors pakad lega aur ganda messy `e` print hoga; neeche wale neat `Timeout` aur `ConnectionError` messages kabhi chalenge hi nahi.
+
+**(Q7) Planning Q1–Q3 (`status_code` kahan, `history`/`while True` kya karein, `except` order kya)?**
+- **Jawab:** `status_code` `try:` ke **andar** (warna `UnboundLocalError`), failed username save nahi hoga aur loop chalta rahega (UX/reliability), aur order: `Timeout` → `ConnectionError` → `RequestException`.
+
+**(Q8) "Why is the status code 404?" (Jab real usernames `dhairyasoni-tech` aur `octocat` dale)**
+- **Jawab:** Base URL mein trailing `/` miss hone se `"https://api.github.com/usersoctocat"` ban gaya tha.
+
+**(Q9) "Claude told me `in` is more standard with `None`!"**
+- **Jawab:** Screenshot zoom karke dekha toh Claude ne **`is None`** (`s`) likha tha, **`in None`** (`n`) nahi! `is` = RAM identity (`None` ke liye), `in` = container membership (list/dict/str ke liye). *(Side note: aise 1-letter typos / missing `/` senior devs se bhi hote hain — inpe embarrass hone ki zaroorat nahi!)*
+
+**(Q10) `choice is "1"` ne `SyntaxWarning` kyun diya aur warning ke bawajood chala kyun?**
+- **Jawab:** Kyunki `is` identity check karta hai, value nahi. Chhoti 1-character strings ko Python memory mein recycle kar leta hai isliye `"1"` luck se match ho gaya — par real strings/inputs ke liye hamesha `==` use karo, `is` sirf `None` (ya `True`/`False`) ke liye.
+
+**(Q11) "What are some sneaky ways those 4 Block-3 tests could go wrong, and what's in my code holding it together?"**
+- **Test 1 — Empty history message:**
+  - *Sneaky break:* `if len(history) == 0:` bhool jao (blank screen), ya `history = []` ko `while True:` ke andar rakh do (har turn pe history clear!).
+  - *Holding it together:* Top pe `history = []` + lines 38–39 pe `len(history) == 0`.
+- **Test 2 — Duplicate username appears once:**
+  - *Sneaky break:* Guard bhool jao; ya **`"octocat"` vs `"Octocat"`** (abhi bhi code mein real sneaky gap hai!).
+  - *Holding it together:* `if username not in history:` strictly `200` ke andar.
+- **Test 3 — Wi-Fi off: clean error, menu alive, old history intact, failed user NOT saved:**
+  - *Sneaky break:* `try/except` ko `while True:` ke bahar rakhna (ek drop mein app band), `if 200` ko `except` ke baad rakhna (`UnboundLocalError`), ya `append` ko `requests.get()` se pehle rakhna.
+  - *Holding it together:* `try/except` `check_user()` ke andar + `if 200` & `append` `try:` ke andar. *(Bonus win: Wi-Fi off pe **naya** username `dhairyasoni-tech` test kiya, sirf `octocat` nahi — isse actually prove hua ki `try/except` ne append roka, `not in` ne nahi!)*
+- **Test 4 — Fake username (`404`): `"User not found."`, NOT saved:**
+  - *Sneaky break:* `history.append()` ko `if 200:` ke bahar un-indent kar dena, ya base URL mein `/` miss karna (sab `404`!).
+  - *Holding it together:* `elif response.status_code == 404:` + `append` strictly `200` ke andar.
+### 6. Block 4 Addition (`day09_rebuild.py` — Case-Sensitive Duplicate Fix)
+
+**(a) `history` mein `username` ki jagah `login = data.get("login")` store karna**
+- **Kya karta hai:** User ne jo bhi capitalization type ki ho (`"Octocat"`, `"OCTOCAT"`, `"octocat"`), GitHub API ka canonical `login` (`"octocat"`) check aur append karta hai.
+- **Kab use karein:** Jab API khud case-insensitive lookup kare, par tumhari local Python list (`history`) `"Octocat"` aur `"octocat"` ko alag strings maan rahi ho.
+- **Aisa hi kyun (why not raw `username`):** Raw `username` se `"octocat"` aur `"Octocat"` dono save ho sakte hain. `data.get("login")` se API se aaya hua exact normalized naam save hota hai — aur `.lower()` alag se lagane ki zaroorat nahi padti (GitHub usernames ke liye).
+- **Dhyan rakhein:**
+  - Variable naam lowercase `login` rakho (`Login` nahi — standard Python convention).
+  - `data.get("name")` jaisi optional fields ko **pehle variable mein nikaalo aur `is None` se clean karo**, seedha `print("Name:", data.get("name"))` mat karo (warna `None` dikhega). `login` generally missing nahi hota real accounts mein, phir bhi `.get("login")` safe habit hai.
+- **Syntax:**
+```python
+login = data.get("login")
+print("Login:", login)
+if login not in history:
+    history.append(login)
+```
+- **Example:** Pehle `"octocat"`, phir `"Octocat"` search kiya → `history` mein `"octocat"` sirf **ek baar** save hua.
+---
+
