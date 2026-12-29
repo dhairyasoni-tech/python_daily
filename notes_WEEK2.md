@@ -413,4 +413,250 @@ if login not in history:
 ```
 - **Example:** Pehle `"octocat"`, phir `"Octocat"` search kiya → `history` mein `"octocat"` sirf **ek baar** save hua.
 ---
+# Day 9 Variation Notes — Persistent GitHub History (`github_history.json`)
+
+## 1. Every Question You Asked (With Code)
+
+### Q1: "Load once at start, and save right after changes right below functions?"
+- **Why:** Loading once at startup keeps the script from re-reading the file on every menu press. Saving *inside* each function that changes `history` (not loose beneath `def`) ensures edits hit disk right away and won't be lost if the terminal closes.
+- **Wrong placement (loose beneath `def` runs only once at startup, before the menu opens):**
+```python
+def search_profile():
+    ...
+    history.append(profile)
+
+save_history()   # WRONG — runs once when the file loads, NOT after each search
+```
+- **Right placement (indented *inside* the function, right after `history` changes):**
+```python
+if found == False:
+    history.append(profile)
+    save_history()   # RIGHT — runs every time a NEW profile is added
+
+def clear_history():
+    history.clear()
+    save_history()   # RIGHT — runs every time history is wiped
+```
+
+### Q2: "Have I encountered `JSONDecodeError` before? Why didn't I use both `except`s in Day 5 / Day 6?"
+- In `day05_contacts.py` and `day06_expenses.py`, you used `except FileNotFoundError:` (falling back to `{}` or `[]`), not `except json.JSONDecodeError:`.
+- When a file was empty or broken on Day 5, you hit `JSONDecodeError` and fixed it manually by deleting or repairing the file. Now the code itself handles a missing, blank, or corrupted `github_history.json` without crashing.
+- **How the two `except` blocks split the job:**
+```python
+try:
+    with open("github_history.json", "r") as f:   # fails with FileNotFoundError if file doesn't exist
+        history = json.load(f)                     # fails with JSONDecodeError if blank or "{{{abc"
+except FileNotFoundError:
+    history = []
+except json.JSONDecodeError:
+    history = []
+```
+- **Optional shorthand when both errors run the exact same fallback:**
+```python
+except (FileNotFoundError, json.JSONDecodeError):
+    history = []
+```
+
+### Q3: "Why is Pylance saying `Expected ':'` when my code looks completely fine?"
+- Your indentation was fine at column 1; Pylance flagged line 5 col 16 (`Expected ":"`) and a cascade warning on line 6 col 29 (`"f" is not defined`) on valid Python 3.14.7 code.
+- **When Pylance disagrees with valid-looking code:** run the script in the terminal first. Python itself is the real judge—if it runs with no `SyntaxError`, it's likely a Pylance glitch (fix via `Ctrl + Shift + P` -> `Python: Restart Language Server`).
+- **If Python itself throws a `SyntaxError`:** there's likely an invisible stray character on that line—delete the line and retype it by hand.
+
+### Q4: "If it runs, what do I have to do to test startup loading?"
+- Pressing `2` three times in **one** run only reads `history` in RAM three times; it does **not** re-run the startup `try/except` block.
+- Run **3 separate launches** (quit and re-run each time):
+  1. **Junk file** (`{{{abc` in `github_history.json`) -> run -> press `2` -> quit
+  2. **Blank file** (empty `github_history.json`, saved) -> run -> press `2` -> quit
+  3. **Missing file** (delete `github_history.json`) -> run -> press `2` -> quit
+- All three should print `No user profiles searched yet.` with no crash.
+
+### Q5: "Isn't `data` already a dictionary? Why make a new `profile` dictionary?"
+- Yes, `data = response.json()` is already a dictionary—but it typically holds dozens of extra GitHub API fields you don't use (IDs, avatar URLs, timestamps) and raw `None` values (which JSON saves as `null`).
+- Packing your 4 cleaned variables into `profile` keeps `github_history.json` small and stores `"Not set"` directly so `show_history()` doesn't have to re-check `is None` every time.
+```python
+# Raw `data` -> bulky + still has None ("null" in JSON)
+# data = {"login": "dhairyasoni-tech", "id": ..., "avatar_url": ..., "name": None, ...}
+
+# Cleaned variables -> small + ready to save and print
+profile = {"Name": name, "Bio": bio, "Location": location, "Login": login}
+# saves as: {"Name": "Not set", "Bio": "Not set", "Location": "Not set", "Login": "dhairyasoni-tech"}
+```
+
+### Q6: "What is `found = False` / `break` doing, and where does it go?"
+- **When to use it:** Whenever you need to check *every* item in a list of dictionaries before deciding to append a new one (especially when the list might start empty).
+- **Where it goes:** Inside `search_profile()` under `if response.status_code == 200:`, right *after* creating `profile` and *before* your `print(...)` lines.
+```python
+found = False                              # 1. Start assuming "not in history yet"
+
+for profile_item in history:               # 2. Check every saved dict one by one
+    if profile_item["Login"] == login:     #    Does this saved dict match the new login?
+        found = True                       #    Yes -> flip the flag to True
+        break                              #    Stop checking the rest of the list
+
+if found == False:                         # 3. AFTER the loop ends, check the flag
+    history.append(profile)                #    Still False -> add the new dict
+    save_history()                         #    Save updated list to github_history.json
+```
+- *(Shortcut: `if not found:` means the exact same thing as `if found == False:`.)*
+
+### Q7: "What list method empties a list inside a function (instead of `del history`)?"
+- **Use `history.clear()`.** See why the other two break inside a function:
+```python
+# 1. BROKEN — tries to delete the variable name itself -> UnboundLocalError
+def clear_history():
+    del history
+
+# 2. BROKEN — creates a NEW local list named `history`, leaves global `history` full
+def clear_history():
+    history = []
+
+# 3. RIGHT — empties the REAL global list in place, then overwrites the JSON file with []
+def clear_history():
+    history.clear()
+    save_history()
+    print("History cleared.")
+```
+
+---
+
+## 2. Core Concepts — Why, When, and How
+
+### Concept A: `FileNotFoundError` vs. `json.JSONDecodeError`
+- **Why:** Opening a file and reading JSON are two separate steps that fail for two separate reasons.
+- **When:** Any time a script loads saved state from a `.json` file at startup.
+- **How:**
+```python
+try:
+    with open("github_history.json", "r") as f:   # Step 1: file must exist
+        history = json.load(f)                     # Step 2: text must be valid JSON
+except FileNotFoundError:                          # catches Step 1 failure
+    history = []
+except json.JSONDecodeError:                       # catches Step 2 failure (empty or broken)
+    history = []
+```
+
+### Concept B: Clean Data *Before* Packing Into a Dictionary
+- **Why:** Python executes top to bottom and copies the *current* value of each variable when building a dictionary. Changing `name` later does not change an already-built `profile` dict.
+- **When:** Any time you sanitize API/user data (`None` -> `"Not set"`, `.strip()`, `.lower()`) before saving it.
+- **How:**
+```python
+# WRONG — profile captures raw None values before the if-checks run
+profile = {"Name": name, "Bio": bio, "Location": location, "Login": login}
+if name is None:
+    name = "Not set"      # only updates `name`, NOT profile["Name"]
+
+# RIGHT — sanitize first, build dict second
+if name is None:
+    name = "Not set"
+if bio is None:
+    bio = "Not set"
+if location is None:
+    location = "Not set"
+profile = {"Name": name, "Bio": bio, "Location": location, "Login": login}
+```
+
+### Concept C: Match Dictionary Key Casing Exactly
+- **Why:** Python dictionary keys are case-sensitive (`"Name"` and `"name"` are treated as different keys). A mismatch raises `KeyError` when reading the dict back.
+- **When:** Whenever one function *writes* keys (`search_profile()`) and another function *reads* them (`show_history()`).
+- **How:**
+```python
+# Writer (search_profile)
+profile = {"Name": name, "Bio": bio, "Location": location, "Login": login}
+
+# Reader (show_history) — exact same capitalized keys
+print("Name->", profile["Name"], "\nLogin->", profile["Login"], "\nBio->", profile["Bio"], "\nLocation->", profile["Location"])
+```
+
+### Concept D: Separate Loop Variable Name (Don't Shadow `profile`)
+- **Why:** `for profile in history:` overwrites your brand-new `profile` dict with each old saved dict from `history`. On your 2nd unique user, `history.append(profile)` would append the *old* user again instead of the new one.
+- **When:** Anytime you loop through a list of dicts while holding a new dict of the same type.
+- **How:**
+```python
+# WRONG — overwrites profile["Login"] on every iteration
+for profile["Login"] in history:
+    ...
+
+# STILL WRONG — replaces the whole `profile` dict with saved items once history isn't empty
+for profile in history:
+    if profile["Login"] == login:
+        ...
+
+# RIGHT — separate name (`profile_item`) keeps your new `profile` safe
+for profile_item in history:
+    if profile_item["Login"] == login:
+        found = True
+        break
+```
+
+### Concept E: How Indentation Controls *When* `save_history()` Runs
+- **Why:** A line indented *under* `if found == False:` only runs when a new user is added. At the same indent as `if`, it runs even on duplicate searches (unnecessary disk write).
+- **How:**
+```python
+# WRONG — unindented; rewrites github_history.json even on duplicates
+if found == False:
+    history.append(profile)
+save_history()
+
+# RIGHT — indented inside the if-block; writes ONLY when history actually changed
+if found == False:
+    history.append(profile)
+    save_history()
+```
+
+### Concept F: Why `octocat` and `Octocat` Didn't Duplicate
+- Even without `.lower()`, searching `Octocat` didn't add a duplicate because GitHub's API returned `"login": "octocat"` (already lowercase) for both inputs. So `profile_item["Login"] == login` compared `"octocat" == "octocat"` -> `True`.
+- **Good habit later:** if an API or user input isn't normalized, compare with `.lower()` on both sides: `profile_item["Login"].lower() == login.lower()`.
+
+### Concept G: `in` Only Checks Direct List Items (Not Dict Fields)
+- **Why:** In Day 9, `history` held plain strings (`["octocat"]`), so `if login not in history:` worked. Once `history` holds only dictionaries (`[{"Login": "octocat", ...}]`), `"octocat" not in history` evaluates to `True` because a string doesn't equal a dictionary.
+- That's why the leftover Day 9 lines (`if login not in history: history.append(login)`) had to be removed/commented out—they would mix plain strings into your list of dicts and crash `show_history()` on `profile["Name"]`.
+
+---
+
+## 3. Step-by-Step Trace (How the Loop Actually Runs)
+
+```python
+found = False
+for profile_item in history:
+    if profile_item["Login"] == login:
+        found = True
+        break
+if found == False:
+    history.append(profile)
+    save_history()
+```
+
+- **Run 1 — Search `octocat` (`history` is `[]`):**
+  - `found` starts `False`.
+  - `for profile_item in []:` runs **0 times** (skips straight past).
+  - `if found == False:` is `True` -> appends `octocat` dict -> saves `[{"Login": "octocat", ...}]`.
+- **Run 2 — Search `Octocat` (`history` has `[octocat_dict]`):**
+  - API returns `login = "octocat"`. `found` starts `False`.
+  - Loop item 1: `profile_item` is `octocat_dict`. `"octocat" == "octocat"` is `True` -> `found = True` -> `break` exits loop.
+  - `if found == False:` is `False` -> **skips** append and save. No duplicate.
+- **Run 3 — Search `dhairyasoni-tech` (`history` has `[octocat_dict]`):**
+  - API returns `login = "dhairyasoni-tech"`. `found` starts `False`.
+  - Loop item 1: `profile_item` is `octocat_dict`. `"octocat" == "dhairyasoni-tech"` is `False`. Loop ends.
+  - `if found == False:` is `True` -> appends `profile` (untouched because we used `profile_item`!) -> saves both dicts.
+
+---
+
+## 4. Every Bug You Hit & Fixed in `day09_rebuild.py`
+
+| Bug | What was written | Why it broke | Fix |
+| :--- | :--- | :--- | :--- |
+| Filename typo | `"github_hisoty.json"` | Saved to a different file than line 5 read | `"github_history.json"` |
+| Missing JSON error | Only `except FileNotFoundError:` | Empty/corrupt file crashed `json.load(f)` | Added `except json.JSONDecodeError:` |
+| `profile` too early | Built before `if ... is None:` | Saved raw `None` (`null` in JSON) | Moved below `"Not set"` checks |
+| Key-case mismatch | `"Name"` written, `"name"` read | Would raise `KeyError` in `show_history()` | Matched all 4 keys as `"Name"`, `"Bio"`, `"Location"`, `"Login"` |
+| Bad duplicate loop | `for profile["Login"] in history:` + append string | Overwrote new key; skipped 1st item on empty list; appended string | `found = False` + `for profile_item in history:` + `break` + decide after loop |
+| Leftover Day 9 lines | `if login not in history: history.append(login)` | Would push raw string into list of dicts | Commented out / delete |
+| Save before append | `save_history()` on line 24 | Wrote old list before new user was added | Moved beneath `history.append(profile)` |
+| Loop overwrote `profile` | `for profile in history:` | Replaced new dict with old saved dict | Renamed to `profile_item` |
+| Save outside `if` | `save_history()` lined up with `if found == False:` | Rewrites file even on duplicate searches | Indent once inside `if found == False:` |
+| `del history` | `del history` in `clear_history()` | `UnboundLocalError` + didn't clear file | `history.clear()` + `save_history()` |
+| Print typos | `"Histroy cleared"` and `"\n Login->"` | Visual typos | `"History cleared."` and `"\nLogin->"` |
+
+---
+
 
