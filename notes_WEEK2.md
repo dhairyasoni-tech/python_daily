@@ -762,3 +762,312 @@ def clear_history():
 - **Append mein kya jaata hai?** Poori nayi `profile` dictionary, loop ke baad, sirf jab `found` False ho.
 - **Test ko ek hi run mein kyun nahi, alag launch kyun?** Kyunki load shuru mein ek baar chalta hai.
 
+## Day 10 — Block 1: Seeing What Changed (`git status`, `git diff`, `git log --oneline`)
+
+### (a) `git status` (ek nazar mein folder ki halat)
+- **Kya karta hai:** Read-only command hai jo batata hai abhi kis branch par ho, local aur GitHub sync hain ya nahi, aur kaun si files untracked, modified, ya staged hain.
+- **Kab use karein:** Koi bhi Git command chalane se pehle aur baad mein — jitni baar chaaho safe hai kyunki yeh kuch change ya delete nahi karta.
+- **Aisa hi kyun:** Bina dekhe `git add` ya `git commit` karne se galti se galat ya local data files (jaise `contacts.json`) commit ho sakti hain. File Explorer se sirf files dikhti hain, yeh nahi pata chalta ki Git unhe track kar raha hai ya nahi.
+- **Dhyan rakhein:**
+  - `working tree` = abhi tumhare folder mein rakhi asli files.
+  - `origin` = GitHub repo URL ka nickname; `origin/main` = GitHub wali `main` branch.
+  - `master` vs `main` = naye local repo mein Git kabhi-kabhi `master` banata hai, `python-daily` mein `main` hai.
+  - `Untracked files` (red) = nayi file jise Git ne pehle kabhi save nahi kiya.
+  - `modified:` (red) = pehle commit ho chuki file jo ab badal gayi hai, par stage nahi hui (`Changes not staged for commit`).
+  - VS Code ka bottom-left branch label aur Explorer us folder ko dikhate hain jo VS Code window mein khula hai, terminal mein `cd` karne se wo nahi badalte.
+- **Syntax:**
+```
+git status
+```
+- **Example:**
+```
+PS C:\Users\HP\Documents\git-practice> git status
+On branch master
+Changes not staged for commit:
+        modified:   app.py
+```
+
+### (b) `git diff` (line-by-line kya badla)
+- **Kya karta hai:** Read-only command hai jo tracked files ke andar purane (staged/committed) aur abhi wale version ka line-by-line farq dikhata hai.
+- **Kab use karein:** `git add` ya `git commit` se pehle, check karne ke liye ki sirf sahi lines badli hain (koi typo ya galti se chhoda hua test code toh nahi).
+- **Aisa hi kyun:** `git status` sirf file ka naam batata hai (`modified: app.py`), andar kya badla yeh nahi batata.
+- **Dhyan rakhein:**
+  - `git diff` sirf TRACKED files ke changes dikhata hai. Nayi untracked file (jaise galti se bani `add.py`) par blank output aata hai.
+  - `a/` = purana version, `b/` = naya version (asli folders nahi hote, sirf labels hain).
+  - `index b376c99..8abcb7d 100644` = purane aur naye file content ke short IDs; `100644` matlab normal file.
+  - `---` = purani file ki lines (`-` se hatayi gayi), `+++` = nayi file ki lines (`+` se jodi gayi).
+  - `@@ -1 +1,2 @@` = purane version mein line 1 se 1 line thi; naye version mein line 1 se 2 lines hain.
+  - Shuru mein space = unchanged line (context ke liye). Shuru mein `+` (green) = nayi added line.
+- **Syntax:**
+```
+git diff
+```
+- **Example:**
+```
+PS C:\Users\HP\Documents\git-practice> git diff
+@@ -1 +1,2 @@
+ print('hello')
++print('world')
+```
+
+### (c) `git log --oneline` (purane commits ki short list)
+- **Kya karta hai:** Purane saved snapshots (commits) ko ek-ek chhoti line mein list karta hai: short commit ID + commit message.
+- **Kab use karein:** Yeh dekhne ke liye ki ab tak kaun se commits save hue hain aur tumhara latest commit kya hai.
+- **Aisa hi kyun:** Sirf `git log` likhne par har commit ke liye lamba detail block (author, date, poori ID) aata hai; `--oneline` se poori history jaldi padh sakte ho.
+- **Dhyan rakhein:**
+  - `root-commit` (commit message output mein) = repo ka sabse pehla commit.
+  - `0115492` jaisa 7-character code = us commit ka unique short ID.
+  - `HEAD -> master` = `HEAD` tumhari current position pointer hai, jo abhi `master` branch ke latest commit par hai.
+  - Git koi message khud nahi banata — wahi exact text dikhta hai jo tumne `-m "..."` mein diya tha.
+  - Silence in `git add` = koi error nahi, command chal gayi.
+- **Syntax:**
+```
+git log --oneline
+```
+- **Example:**
+```
+PS C:\Users\HP\Documents\git-practice> git log --oneline
+0115492 (HEAD -> master) Add app.py
+```
+
+### (d) Basic Terminal / PowerShell Helpers (aaj jo use hue)
+- **Kya karta hai:** Files aur folders ko terminal se move, create, edit aur delete karne ke commands.
+- **Kab use karein:** Practice folders banane ya chhoti test files turant edit karne ke liye.
+- **Aisa hi kyun:** Older Windows PowerShell mein `echo >` se kabhi-kabhi UTF-16 encoding ban jaati hai jo `git diff` ko confuse karti hai; `Set-Content` aur `Add-Content` safe hain.
+- **Dhyan rakhein:** `Remove-Item` file ko Seedha permanently delete karta hai (Recycle Bin mein nahi bhejta). `PS` = PowerShell prompt, `d-----` = folder (directory).
+- **Syntax & Example:**
+```
+cd C:\Users\HP\Documents      # folder badlo (change directory)
+mkdir git-practice            # naya folder banao (make directory)
+cd git-practice               # uske andar jao
+git init                      # hidden .git folder banao (repo shuru karo)
+Set-Content app.py "print('hello')"    # nayi file banao ya poori replace karo
+Add-Content app.py "print('world')"    # existing file ke end mein line jodo (na ho toh bana dega)
+Remove-Item add.py            # file permanently delete karo
+```
+
+### Cheat Sheet (Block 1)
+- `git init` -> current folder ko Git repo banao (hidden `.git` folder banta hai)
+- `git status` -> folder ki current state (untracked / modified / staged / clean)
+- `git diff` -> tracked files ke unstaged line-by-line changes
+- `git log --oneline` -> past commits, ek line per commit (ID + message)
+- `cd <path>` -> folder change karo
+- `mkdir <name>` -> naya folder banao
+- `Set-Content <file> "<text>"` -> file banao / replace karo
+- `Add-Content <file> "<text>"` -> file ke end mein line add karo
+- `Remove-Item <file>` -> file delete karo (permanent)
+
+### Error Log (Block 1)
+1. `fatal: not a git repository (or any of the parent directories): .git`
+   - Kab aaya: `git-practice` mein `git init` chalane se pehle `git status` chalaya.
+   - Kyun: Is folder ya iske kisi bhi parent folder (`Documents`, `HP`, `Users`, `C:\`) mein `.git` folder nahi mila.
+   - Fix: Sahi repo folder mein `cd` karo, ya naya repo banana ho toh `git init` chalao.
+2. `git diff` blank aaya (`add.py` typo)
+   - Kab aaya: `app.py` ki jagah galti se `Add-Content add.py "print('world')"` chalaya.
+   - Kyun: `add.py` nayi untracked file ban gayi; `git diff` sirf tracked files check karta hai aur `app.py` change hi nahi hui thi.
+   - Fix: `Remove-Item add.py`, phir sahi file `app.py` mein `Add-Content` chalao.
+
+### Questions to Ask / Self-Check
+- Agar `git status` mein `fatal: not a git repository` aaye, toh pehle kya check karoge?
+- `Untracked` aur `modified` mein kya farq hai?
+- Agar kisi nayi untracked file mein 10 lines likh di hain, toh `git diff` kya print karega?
+- `@@ -1 +1,2 @@` mein `-1` aur `+1,2` ka kya matlab hai?
+
+## Day 10 — Block 2: Staging, Commit Messages & Safe Undo
+
+### (a) `git add <file>` vs `git add .` (kya box mein jaayega)
+- **Kya karta hai:** Working folder se files ko staging area (open shipping box) mein daalta hai taaki wo agle commit mein save hon.
+- **Kab use karein:** Jab sirf specific files commit karni hon (`git add <file>`). Jab sach mein folder ki saari changed files ek hi commit mein jaani hon, tabhi `git add .` (dot `.` = current folder aur uske andar sab kuch).
+- **Aisa hi kyun:** `git add .` har cheez ko bina puche stage kar deta hai — isse local data files (`contacts.json`, `github_history.json`) ya API keys (`.env`) galti se GitHub par push ho jaati hain.
+- **Dhyan rakhein:**
+  - 3 jagah hoti hain: working folder (desk) -> staging area (open box) -> commit (sealed & labeled box).
+  - `git status` color rule: **Red** = stage nahi hua (`Untracked` ya `Changes not staged for commit`). **Green** = staged (`Changes to be committed`). **List se gayab** = commit ho chuka.
+  - `Untracked` matlab Git ne is file ko pehle kabhi commit nahi kiya (yeh sirf "uncommitted" ka matlab nahi hota). Normal files tumhare working folder mein rehti hain, hidden `.git` folder mein nahi.
+- **Syntax:**
+```
+git add <filename>
+git add .
+```
+- **Example:**
+```
+Set-Content notes.txt "todo: test later"
+git add app.py
+git status
+# Changes to be committed:
+#         modified:   app.py        (green — box ke andar)
+# Untracked files:
+#         notes.txt                 (red — box ke bahar)
+```
+
+### (b) Commit Messages (present tense aur clear label)
+- **Kya karta hai:** Staging box mein jo files hain unhe ek snapshot ID aur text label ke saath permanently save karta hai.
+- **Kab use karein:** Har commit ke saath (`git commit -m "..."`). Alag-alag kaam ke liye alag-alag commits banao.
+- **Aisa hi kyun:** Weak messages (`"updates"`, `"changed app.py"`) se baad mein `git log --oneline` padhkar kuch samajh nahi aata. Present tense message is sentence ko poora karta hai: *"This commit will ___"*.
+- **Dhyan rakhein:**
+  - Git tumhari files padhkar message check **nahi** karta — `-m` mein jo bhi type karoge wahi blindly save ho jaayega. Commit se pehle hamesha `git status` mein green files check karo.
+  - `git log --oneline` mein sabse naya commit sabse **upar** aata hai, aur `(HEAD -> master)` sirf latest commit par rehta hai (purane commits par nahi).
+  - `create mode 100644 <file>` = nayi normal file Git history mein pehli baar save hui.
+- **Syntax:**
+```
+git commit -m "<present-tense summary>"
+```
+- **Example:**
+```
+# Weak:
+git commit -m "updates"
+git commit -m "changed app.py"
+
+# Clear:
+git add notes.txt
+git commit -m "Add sample todo list text"
+git log --oneline
+# 869bb74 (HEAD -> master) Add sample todo list text
+# aff442e make todo list text file
+# 0115492 Add app.py
+```
+
+### (c) `git restore <file>` (galtiyan discard karna)
+- **Kya karta hai:** Kisi tracked file mein pichhle staged/committed version ke baad jo bhi edits hue hain, unhe hata kar file ko purane clean state par wapas le aata hai.
+- **Kab use karein:** Jab experiment karte hue file kharab ho jaaye aur tumhe last saved version wapas chahiye.
+- **Aisa hi kyun:** Haath se ek-ek line undo karne ke bajay ek command se exact committed file wapas aa jaati hai.
+- **Dhyan rakhein:** Yeh uncommitted edits ko **permanently** discard karta hai (Recycle Bin mein nahi jaate). Chalane se pehle `git diff` se dekh lo ki kya hatne wala hai.
+- **Syntax:**
+```
+git restore <filename>
+```
+- **Example:**
+```
+Add-Content notes.txt "bad line"
+git diff                        # +bad line dikhta hai (green)
+git restore notes.txt           # bad line gayab, file commit 869bb74 jaisi ho gayi
+git status                      # nothing to commit, working tree clean
+Get-Content notes.txt           # todo: test later
+```
+
+### (d) `git restore --staged <file>` (box se bahar nikalna, edits rakhna)
+- **Kya karta hai:** File ko staging area se wapas nikal deta hai (**green -> red**), par file ke andar tumhare edits ko **touch nahi karta**.
+- **Kab use karein:** Jab galti se koi file `git add` ho gayi ho (ya `git add .` mein koi extra file aa gayi ho) aur commit karne se pehle use bahar nikalna ho.
+- **Aisa hi kyun:** Agar `--staged` bhool gaye (`git restore <file>`), toh file ke edits bhi delete ho jaayenge. `--staged` sirf staging box se hatata hai, desk se nahi.
+- **Dhyan rakhein:** Unstage ke baad `git status` mein file `Changes not staged for commit:` ke neeche **red** dikhti hai (green nahi). Edits file ke andar safely rehte hain.
+- **Syntax:**
+```
+git restore --staged <filename>
+```
+- **Example:**
+```
+Add-Content notes.txt "Keep this line"
+git add notes.txt                    # green (Changes to be committed)
+git restore --staged notes.txt       # red (Changes not staged for commit)
+Get-Content notes.txt
+# todo: test later
+# Keep this line                     # file ka data safe hai
+```
+
+### (e) `Get-Content <file>` (PowerShell helper)
+- **Kya karta hai:** File ka poora text seedha terminal mein print karta hai (read-only).
+- **Kab use karein:** VS Code mein file khole bina turant verify karne ke liye ki andar ka text kya hai (jaise `git restore` ke baad check karna).
+- **Aisa hi kyun:** Fast aur bina click kiye terminal mein hi before/after dikh jaata hai.
+- **Dhyan rakhein:** Yeh PowerShell command hai, Git command nahi.
+- **Syntax & Example:**
+```
+Get-Content notes.txt
+# todo: test later
+# Keep this line
+```
+
+### Cheat Sheet (Block 2)
+- `git add <file>` -> sirf ek specific file stage karo (green)
+- `git add .` -> folder ki saari changed/untracked files stage karo (savdhani se!)
+- `git commit -m "<msg>"` -> staged files ko present-tense message ke saath save karo
+- `git restore <file>` -> uncommitted edits permanently discard karo (working tree reset)
+- `git restore --staged <file>` -> file ko unstage karo (green -> red), edits safe rakho
+- `Get-Content <file>` -> terminal mein file ka content padho
+
+### Error Log (Block 2)
+1. `fatal: unrecognized argument: --online`
+   - Kab aaya: `git log --oneline` mein `e` chhoot gaya.
+   - Kyun: `--online` naam ka koi flag Git mein exist nahi karta.
+   - Fix: `git log --oneline` (spelling mein `one` + `line`).
+2. Galat commit message (`aff442e make todo list text file`)
+   - Kab aaya: staged tha `app.py`, message `notes.txt` ka likh diya.
+   - Kyun: Git message ko file content se match nahi karta, jo `-m` mein do wahi save kar deta hai.
+   - Fix: Commit karne se pehle `git status` mein green files check karo.
+3. Prediction catch (color & status)
+   - Commit hone ke baad file `git status` mein green nahi rehti — gayab ho jaati hai.
+   - `git restore --staged` ke baad file green se **red** ho jaati hai.
+   - `(HEAD -> master)` sirf sabse upar wale latest commit par dikhta hai.
+
+### Questions to Ask / Self-Check
+- `git restore notes.txt` aur `git restore --staged notes.txt` mein ek line ka kya farq hai?
+- Agar galti se `git add .` chala diya aur `contacts.json` green ho gayi, toh commit se pehle kaun sa command chalaoge?
+- Commit karne ke baad `app.py` `git status` mein kyun nahi dikhti?
+- Agar commit message galat file ke baare mein likh do, toh kya Git error deta hai?
+
+## Day 10 — Block 3: `.gitignore`, `.env` & Untracking Files (`git rm --cached`)
+
+### (a) `.gitignore` (rulebook file)
+- **Kya karta hai:** Ek normal plain-text rulebook file hai jo Git ko batati hai ki kaun si **untracked** files aur folders ko skip karna hai.
+- **Kab use karein:** Har real repo ke shuru mein, taaki local data (`contacts.json`, `expenses.json`, `github_history.json`), secrets (`.env`), aur auto-generated folders (`__pycache__/`) galti se GitHub par na jaayein.
+- **Aisa hi kyun:** `.gitignore` mein sirf rules ke naam hote hain, asli secrets nahi. Ise commit aur push karne se `git status` clean rehta hai aur naye laptop ya teammates ko clone karte hi same rules mil jaate hain.
+- **Dhyan rakhein:**
+  - `git init` khud `.gitignore` nahi banata — humein khud create karna padta hai.
+  - Trailing slash (`__pycache__/`) Git ko batata hai ki yeh ek folder hai.
+  - `.gitignore` sirf **untracked** files par kaam karta hai. Jo file pehle se commit ho chuki hai, uspe rule lagane ke bawajood Git use track karta rahega jab tak `git rm --cached` na chalao.
+- **Syntax & Example:**
+```powershell
+Set-Content .gitignore "contacts.json", "expenses.json", "github_history.json", ".env", "__pycache__/"
+Get-Content .gitignore
+```
+
+### (b) `.env` (secrets rakhne ki file)
+- **Kya karta hai:** API keys, passwords, ya database URLs ko `.py` code se alag ek local file mein store karta hai.
+- **Kab use karein:** Jab bhi script mein koi secret key use karni ho. `.env` ko hamesha `.gitignore` mein rakho.
+- **Aisa hi kyun:** Public GitHub repo mein hard-coded API key push ho gayi toh koi bhi use read ya misuse kar sakta hai. `.env` sirf tumhare laptop par rehti hai, GitHub par nahi jaati.
+- **Dhyan rakhein:** Agar teammate ya naye PC ko keys chahiye, toh `.env` push nahi karte — har koi apni local `.env` banata hai (ya safe `.env.example` placeholder file share hoti hai).
+
+### (c) `git rm --cached <file>` (already-tracked file ko untrack karna)
+- **Kya karta hai:** File ko sirf Git ki tracking list (staging index/cache) se hatata hai, **laptop (disk) se delete nahi karta**.
+- **Kab use karein:** Jab koi local data ya secret file galti se pehle commit ho chuki ho aur ab use `.gitignore` ke under laana ho (jaise `contacts.json` aur `expenses.json`).
+- **Aisa hi kyun:** Bina `--cached` ke `git rm <file>` file ko Git **aur** laptop dono se delete kar deta hai. `--cached` tumhara local data safe rakhta hai.
+- **Dhyan rakhein:**
+  - Chalane par `rm 'filename'` print hota hai aur `git status` mein **green `deleted:`** dikhta hai (VS Code mein red `D` + strikethrough) — ghabrao mat, yeh sirf agle commit ke liye staged untracking hai, asli file disk par safe hai.
+  - Commit hone ke baad file VS Code Explorer mein dimmed grey dikhti hai aur future edits `git status` mein nahi aate.
+  - Purane commits ki history se file gayab nahi hoti; bas naye commit se tracking band ho jaati hai.
+- **Syntax & Example:**
+```powershell
+git rm --cached contacts.json expenses.json
+Test-Path contacts.json, expenses.json    # True, True -> disk par safe hain
+git add .gitignore
+git commit -m "Add .gitignore and stop tracking local JSON files"
+```
+
+### (d) PowerShell & Git Helpers (Block 3)
+- `Set-Content <file> "a", "b"` -> nayi file banata hai (ya purani overwrite karta hai); comma se har item nayi line par likha jaata hai.
+- `Add-Content <file> "c"` -> existing file ke end mein nayi line jodta hai (purana content safe rakhta hai).
+- `Test-Path <file1>, <file2>` -> check karta hai ki files disk par exist karti hain ya nahi (`True`/`False`).
+- `git log --oneline -n 3` -> sirf latest 3 commits print karta hai (bina `-n` ke agar zyada commits hon toh `:` pager khul jaata hai; bahar nikalne ke liye **`q`** dabao).
+
+### Cheat Sheet (Block 3)
+- `Set-Content .gitignore "a", "b"` -> `.gitignore` banao aur rules likho
+- `Add-Content .gitignore "c"` -> existing `.gitignore` mein naya rule jodo
+- `git rm --cached <file>` -> tracking band karo, file laptop par safe rakho
+- `Test-Path <file>` -> confirm karo file disk par abhi bhi hai
+- `q` -> `git log` ke `:` pager se bahar niklo
+
+### Error Log (Block 3)
+1. `Get-Conent` / `Set-Contet` (`CommandNotFoundException`)
+   - Kab aaya: `Content` ki spelling mein letter miss ho gaya.
+   - Fix: Exact spelling `Get-Content` / `Set-Content`.
+2. `.gitignore` mein `notes.txt` likhne ke baad bhi `modified: notes.txt` dikha
+   - Kyun: `notes.txt` pehle commit (`869bb74`) mein track ho chuki thi; `.gitignore` sirf untracked files par chalta hai.
+   - Fix: `git rm --cached notes.txt` chalao aur `.gitignore` ke saath commit karo.
+3. `git log --oneline` ke baad terminal `:` par ruk gaya
+   - Kyun: `-n 3` nahi lagaya tha, toh saare commits screen se bade the aur Git ne scroll pager khol diya.
+   - Fix: Keyboard par `q` dabao.
+
+### Questions to Ask / Self-Check
+- `git rm notes.txt` aur `git rm --cached notes.txt` mein kya farq hai?
+- Agar `.gitignore` pehle se local laptop par kaam kar rahi hai, toh use commit aur push kyun karte hain?
+- Already-tracked `contacts.json` ko `.gitignore` mein likhne ke baad bhi woh `git status` se kyun nahi hat-ti?
+- Agar `git log` chalane ke baad neeche `:` aa jaaye, toh prompt wapas kaise laoge?
+
