@@ -659,4 +659,106 @@ if found == False:
 
 ---
 
+## Day 9 Variation: Saved GitHub History (github_history.json) [ REBUILD ]
+
+### Is program ne kya kiya
+GitHub profile checker ab har profile ko `github_history.json` mein save karta hai, taaki program band karke dobara kholne pe bhi history wapas mile.
+
+### Pura skeleton (padhte hi yaad aaye)
+```python
+import requests, json
+
+try:
+    with open("github_history.json", "r") as f:
+        history = json.load(f)          # file hai aur theek hai
+except FileNotFoundError:
+    history = []                        # file hai hi nahi
+except json.JSONDecodeError:
+    history = []                        # file hai par khaali ya kharab
+
+def save_history():
+    with open("github_history.json", "w") as f:
+        json.dump(history, f)
+```
+
+### (a) Dictionary tab banao jab values saaf ho chuki ho
+- **Kya karta hai:** `profile = {"Name": name}` likhte hi Python `name` ki *abhi ki* value ki copy dictionary mein rakh deta hai.
+- **Kab use karein:** jab None ko "Not set" mein badalna ho, toh pehle badlo, PHIR dictionary banao.
+- **Aisa hi kyun:** dictionary pehle bana li toh usme `None` (file mein `null`) save ho jaata hai. Baad mein `name = "Not set"` likhne se dictionary nahi badalti, sirf variable badalta hai (sticky note vs notebook).
+- **Dhyan rakhein:** order upar se neeche: data.get() -> None cleanup -> profile = {...}.
+```python
+name = None
+if name is None:
+    name = "Not set"            # pehle saaf karo
+profile = {"Name": name}        # phir banao -> {'Name': 'Not set'}
+```
+
+### (b) found + break pattern (duplicate rokna)
+- **Kya karta hai:** `for` loop saare saved profiles dekhta hai. Mil jaaye toh `found = True` aur `break`. Loop ke BAAD decide hota hai: `found` abhi bhi False ho tabhi append.
+- **Kab use karein:** jab list mein ek cheez sirf ek baar rakhni ho.
+- **Aisa hi kyun / Why not `if profile not in history`:** history mein poore dictionaries hain. `not in` poora dictionary compare karta hai, aur ek field bhi alag (jaise bio badal gayi) toh alag maan leta hai. Hume sirf "Login" same hai ya nahi dekhna hai, isliye loop mein `profile_item["Login"]` compare karte hain.
+- **Dhyan rakhein:** `found = False` loop se PEHLE. `append` loop ke BAHAR. Loop ke andar append kiya toh har non-matching profile pe ek baar add ho jaayega, aur khaali history pe loop chalega hi nahi.
+```python
+found = False
+for profile_item in history:
+    if profile_item["Login"] == login:
+        found = True
+        break
+if found == False:
+    history.append(profile)
+    save_history()
+```
+
+### (c) Loop variable ka naam alag rakho
+- **Kya karta hai:** `for X in list:` har round mein X ko overwrite karta hai.
+- **Aisa hi kyun:** `for profile in history:` likha toh nayi `profile` dictionary loop ke baad purani saved dictionary ban jaati hai, aur galat profile append hota hai.
+- **Dhyan rakhein:** loop ke liye naya naam (`profile_item`). Jo naam kahin aur kaam mein hai, wo loop ka naam mat banao.
+```python
+total = 100
+for total in [5, 10]:
+    pass
+print(total)       # 10, purani 100 gayab
+```
+
+### (d) save_history() ki indentation
+- **Kya karta hai:** `if found == False:` ke andar wali lines sirf naye user pe chalti hain.
+- **Aisa hi kyun:** `save_history()` ek level baayein gaya toh har search pe file dobara likhi jaati hai, chahe kuch badla ho ya nahi.
+- **Dhyan rakhein:** save tab karo jab kuch change hua ho.
+
+### (e) .clear() vs del vs = []
+- **Kya karta hai:** `history.clear()` wahi list khaali karta hai.
+- **Aisa hi kyun:** function ke andar `history = []` ek NAYI local list banata hai, aur `del history` local naam ko delete karne ki koshish karta hai (UnboundLocalError).
+- **Dhyan rakhein:** `.clear()` ke baad `save_history()` zaroor, warna file mein purani profiles reh jaati hain. File ke top level pe (jaise except ke andar) `history = []` hi likhna hai, kyunki list abhi bani hi nahi.
+```python
+def clear_history():
+    history.clear()
+    save_history()
+    print("History is cleared.")
+```
+
+### (f) Do alag errors, do alag lines se
+- **FileNotFoundError:** `open()` se, jab file exist hi nahi karti.
+- **json.JSONDecodeError:** `json.load(f)` se, jab file hai par khaali ya kharab (jaise `{{{abc`).
+- **Dhyan rakhein:** load program ke shuru mein sirf EK baar chalta hai. Har test ko alag launch karo.
+
+### (g) Sirf kaam ki fields kyun save karte hain
+- `data` mein 33 fields hain (ids, urls, timestamps). Humne sirf 4 key wali nayi dictionary (`Login`, `Name`, `Bio`, `Location`) banai, taaki file chhoti aur saaf rahe.
+- `Octocat` aur `octocat` duplicate nahi banate, kyunki `login` GitHub ke reply se aata hai, jo hamesha asli lowercase naam bhejta hai, tumhare type kiye hue se nahi.
+
+### (h) Git: kaun si files push karni hain
+- `git add .` se local `github_history.json` bhi chali jaati hai.
+- Sahi: `git add day09_variation_rebuild.py notes_WEEK2.md wins.md`
+
+### Error log (is variation ke)
+1. **NameError (top level pe `history.clear()`):** `json.load` crash hua toh `history` bana hi nahi. Fix: except ke andar `history = []`.
+2. **KeyError (`"login"` vs `"Login"`):** dictionary mein key bade L se likhi, loop mein chhote l se padhi. Fix: dono jagah same.
+3. **UnboundLocalError (`del history` function ke andar).** Fix: `history.clear()`.
+4. **Galat profile append hona (`for profile in history`).** Fix: loop ka naam `profile_item`.
+5. **Pylance ka false `Expected ":"` error:** program chalta tha. Terminal ka result sahi maano, editor ka warning nahi.
+
+### Sawal-jawab
+- **`data` toh pehle se dictionary hai, phir nayi kyun banayi?** Kyunki `data` mein bahut faltu fields hain, aur uske None "Not set" nahi hue. Nayi dictionary chhoti aur saaf hai.
+- **`if profile not in history` kyun nahi?** Poore dictionary ko compare karta hai, sirf login ko nahi.
+- **Append mein kya jaata hai?** Poori nayi `profile` dictionary, loop ke baad, sirf jab `found` False ho.
+- **Test ko ek hi run mein kyun nahi, alag launch kyun?** Kyunki load shuru mein ek baar chalta hai.
 
