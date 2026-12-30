@@ -1071,3 +1071,29 @@ git commit -m "Add .gitignore and stop tracking local JSON files"
 - Already-tracked `contacts.json` ko `.gitignore` mein likhne ke baad bhi woh `git status` se kyun nahi hat-ti?
 - Agar `git log` chalane ke baad neeche `:` aa jaaye, toh prompt wapas kaise laoge?
 
+## Day 10 — Block 4: Closed-Book Recall (`git-recall`) + `.gitignore` Wildcards
+
+### (a) `.gitignore` wildcard (`*.log`)
+- **Kya karta hai:** `*` ek wildcard hai jiska matlab "kuch bhi" — `*.log` har us file ko ignore karta hai jo `.log` pe khatam hoti hai (`debug.log`, `error.log`, `app.log`).
+- **`.log` file kya hoti hai:** Plain-text file jisme program run hote waqt events, errors, ya timestamps likhta hai — local debugging data hota hai, GitHub par nahi jaata.
+
+### (b) Key Mix-Ups Cleared in Recall
+| Command | Kaam | File on Disk |
+| :--- | :--- | :--- |
+| `git restore <file>` | Unstaged edit **discard** karo | Last commit pe wapas (edits gayab) |
+| `git restore --staged <file>` | Staging box se **unstage** karo | Safe rehti hai |
+| `git rm --cached <file>` | Tracking band karo (**untrack**) | Safe rehti hai |
+| `Remove-Item <file>` (PowerShell) | Untracked file disk se delete karo | Delete ho jaati hai |
+
+### (c) Terminal & PowerShell Gotchas (Block 4)
+- **JSON file banana:** `Set-Content data.json '{"items": []}'`
+- **`git restore` untracked file par nahi chalta:** `error: pathspec '...' did not match any file(s) known to git` — kyunki Git use track hi nahi kar raha tha. Delete karne ke liye PowerShell ka `Remove-Item <file>` use karo.
+- **Interactive `Value[0]:` prompt:** `Set-Content` ya `Add-Content` ke baad bina content likhe Enter dabane par PowerShell interactive prompt khol deta hai. Same line par content do taaki extra quotes na save hon.
+- **Line-number proof:** `git check-ignore -v <file1> <file2>` exact `.gitignore` rule aur line number print karta hai.
+
+### Cheat Sheet (Block 4)
+- `*.log` -> saari `.log` files ignore karo
+- `Remove-Item <file>` -> PowerShell se file delete karo (untracked files ke liye)
+- `Set-Content data.json '{"items": []}'` -> empty JSON file banao
+- `git check-ignore -v secrets.env data.json debug.log` -> verify ignore rules with line numbers
+
