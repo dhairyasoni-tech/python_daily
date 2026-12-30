@@ -8,3 +8,5 @@
 - Day 7: tidied the repo, wrote the README, recall check done.
 - Day 8: first live web API call, requests, handling 404 & None, building and rebuilding the GitHub profile checker.
 - Day 9:  Made a github api call program crash proof of network errors, Added variations,GitHub history saved to JSON, rebuilt and tested.
+- Day 10: Git workflow (status, diff, log, restore), added .gitignore and untracked local JSON files with git rm --cached, closed-book recall done.
+
