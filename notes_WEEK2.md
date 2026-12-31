@@ -187,6 +187,27 @@ if username not in history:
 **(Q9) `not in` toh naya hai — duplicate check karne ke liye yahan `for` loop kyun nahi use kiya?**
 - **Jawab:** `in` aur `not in` andar hi andar poori list check karke 1 line mein `True`/`False` bata dete hain. Manual `for` loop se wahi kaam 5–6 lines mein hota (`found = False`, loop, `if`, etc.). Rule: sirf Yes/No check karna ho toh `in` / `not in`; har item pe kuch action karna ho (print ya total) toh `for` loop.
 
+### Day 8 — Pseudocode / Program Plan (GitHub Profile Checker)
+
+1. SETUP
+   - Import `requests`
+   - Ask user for a GitHub `username`
+   - Build API URL: `https://api.github.com/users/` + username
+
+2. FETCH DATA
+   - Send `requests.get(url)` and store `response`
+
+3. CHECK STATUS CODE
+   - IF `response.status_code == 200`:
+       - Convert response to dictionary using `response.json()`
+       - Read fields safely with `.get()` (`name`, `bio`, `public_repos`, `followers`, etc.)
+       - Replace `None` values with `"Not set"` so output stays clean
+       - Print the profile details
+   - ELIF `response.status_code == 404`:
+       - Print `"User not found"`
+   - ELSE:
+       - Print unexpected status code error
+
 
 
 ## Day 9 — Crash-Proof APIs with `try / except` (Blocks 1, 2 & 3 Master Notes)
@@ -762,6 +783,42 @@ def clear_history():
 - **Append mein kya jaata hai?** Poori nayi `profile` dictionary, loop ke baad, sirf jab `found` False ho.
 - **Test ko ek hi run mein kyun nahi, alag launch kyun?** Kyunki load shuru mein ek baar chalta hai.
 
+### Day 9 — Pseudocode / Program Plan (Crash-Proof GitHub Checker + Persistent History)
+
+1. STARTUP (Load saved history from `github_history.json`)
+   - TRY opening and loading `github_history.json` into `history` (list of dicts)
+   - EXCEPT file missing or broken JSON:
+       - Start with empty list `history = []`
+
+2. HELPER: SAVE HISTORY
+   - Open `github_history.json` in write mode and dump `history` list to disk
+
+3. MAIN LOOP (`while True`)
+   - Show menu: (1) Search GitHub user, (2) View history, (3) Clear history, (4) Quit
+   - Ask for `choice`
+
+   - IF choice == Search:
+       - Ask for `username`
+       - TRY `requests.get(url, timeout=...)`
+       - EXCEPT network / timeout error (`requests.exceptions.RequestException`):
+           - Print friendly network error message and continue loop (no crash)
+       - Check `status_code` (200 = ok, 404 = not found, else = error)
+       - Extract 4-key profile dict using `.get()`, turning `None` into `"Not set"`
+       - Print profile
+       - IF username not already in `history` (prevent duplicates):
+           - Append profile dict to `history`
+           - Save `history` to `github_history.json`
+
+   - ELIF choice == View history:
+       - IF `history` is empty -> print `"No history yet"`
+       - ELSE -> loop over `history` and print each saved profile
+
+   - ELIF choice == Clear history:
+       - Set `history = []` and save empty list to `github_history.json`
+
+   - ELIF choice == Quit:
+       - `break` out of loop
+
 ## Day 10 — Block 1: Seeing What Changed (`git status`, `git diff`, `git log --oneline`)
 
 ### (a) `git status` (ek nazar mein folder ki halat)
@@ -1096,4 +1153,329 @@ git commit -m "Add .gitignore and stop tracking local JSON files"
 - `Remove-Item <file>` -> PowerShell se file delete karo (untracked files ke liye)
 - `Set-Content data.json '{"items": []}'` -> empty JSON file banao
 - `git check-ignore -v secrets.env data.json debug.log` -> verify ignore rules with line numbers
+
+### Day 10 — Pseudocode / Workflow Plan (Daily Git + `.gitignore` + Untracking)
+
+1. START / INSPECT REPO
+   - New project only: `git init`
+   - Always check current state first: `git status`
+   - Inspect unstaged line edits: `git diff`
+   - Check recent commits: `git log --oneline -n 3` (press `q` if pager `:` opens)
+
+2. NORMAL SAVE LOOP (Granular Commits)
+   - Edit code / notes
+   - Check `git status`
+   - Stage specific files only: `git add <file1> <file2>` (avoid blind `git add .`)
+   - Commit with clear message: `git commit -m "What changed"`
+   - Sync to GitHub: `git push`
+
+3. UNDO DECISION FLOW
+   - Want to throw away unstaged edit (file reverts to last commit):
+       -> `git restore <file>`
+   - Staged by mistake, want to keep edits on disk:
+       -> `git restore --staged <file>`
+   - Untracked junk file on disk you want deleted:
+       -> `Remove-Item <file>` (PowerShell)
+
+4. HIDE LOCAL / SECRET FILES (`.gitignore` + Untracking)
+   - Add filenames or wildcards (`*.log`, `*.db`, `.env`) to `.gitignore`
+   - IF file was NEVER committed before:
+       -> `.gitignore` hides it immediately
+   - IF file was ALREADY tracked/committed before:
+       -> Run `git rm --cached <file>` (keeps file on disk, stages green `deleted:`)
+   - Verify ignore rules with line numbers: `git check-ignore -v <files>`
+   - Verify local copy survived: `Test-Path <file>`
+   - Stage `.gitignore` (and staged removal), commit, and `git push`
+
+
+## Day 11 — Block 1: SQLite ka pehla database
+
+### Cheat sheet
+
+**(a) Database aur table**
+- Kya karta hai: database ek file hai (practice.db) jisme data tables mein rehta hai. Table ek sheet jaisi hai jisme pehle se naam wale columns hote hain aur har row ek record hoti hai.
+- Kab use karein: jab data bahut ho, ya usse sawaal poochne ho ("sirf tea", "sorted by amount"). JSON mein poori file load karke khud loop chalana padta.
+- Aisa hi kyun / Why not JSON: JSON mein sab kuch memory mein aata hai. Database sirf wahi nikalta hai jo maanga.
+- Dhyan rakhein: .db file connect() se apne aap ban jaati hai, aur wahi folder mein banti hai jahan se program chalta hai (python-daily).
+
+**(b) sqlite3 ke 4 steps**
+- Kya karta hai: connect() file kholta hai, cursor() pen deta hai, execute() SQL command chalata hai, commit() save karta hai, close() file band karta hai.
+- Dhyan rakhein: commit() bhoolne pe INSERT save nahi hota. SQL Python mein quotes ke andar likhte hain kyunki Python SQL samajhta hi nahi, wo sirf text SQLite ko deta hai.
+```python
+import sqlite3
+conn = sqlite3.connect("practice.db")
+cur = conn.cursor()
+# ... execute(...) ...
+conn.commit()
+conn.close()
+```
+
+**(c) CREATE TABLE IF NOT EXISTS**
+- Kya karta hai: table banata hai, par sirf tab jab pehle se na ho.
+- Aisa hi kyun / Why not bina IF NOT EXISTS: program dobara chalane pe "table already exists" error aata hai.
+- Syntax: CREATE TABLE IF NOT EXISTS expenses (id INTEGER PRIMARY KEY, item TEXT, amount INTEGER)
+- Dhyan rakhein: expenses table ka naam hai, id/item/amount columns ke naam. Ye naam hum khud rakhte hain. Har column ke baad type likhte hain: INTEGER (poora number), TEXT (shabd). PRIMARY KEY wale id ko SQLite khud 1, 2, 3 deta hai.
+
+**(d) INSERT INTO ... VALUES (?, ?)**
+- Kya karta hai: table mein nayi row jodta hai.
+- Syntax: cur.execute("INSERT INTO expenses (item, amount) VALUES (?, ?)", ("tea", 20))
+- Dhyan rakhein: ? ki ginti = values ki ginti. Values tuple mein, columns ke order mein. id nahi likhte, wo SQLite bhar deta hai. Column ke naam CREATE wale se bilkul match karne chahiye.
+
+**(e) SELECT * FROM aur fetchall()**
+- Kya karta hai: SELECT * FROM expenses saari columns ki saari rows maangta hai. fetchall() unhe list mein deta hai.
+- Dhyan rakhein: har row ek tuple hai, jaise (1, 'tea', 20). Matlab position se milta hai: [0] id, [1] item, [2] amount. Dictionary ki tarah key se nahi.
+
+### Error log
+1. **sqlite3.ProgrammingError: Incorrect number of bindings supplied. The current statement uses 2, and there are 1 supplied.**
+   - Kya hua: do ? the par ("tea",) mein sirf ek value di.
+   - Fix: ? aur values ki ginti barabar rakho.
+2. **sqlite3.OperationalError: table expenses already exists**
+   - Kya hua: IF NOT EXISTS hata diya aur table pehle se bani thi.
+   - Fix: CREATE TABLE IF NOT EXISTS likho.
+3. **sqlite3.OperationalError: table expenses has no column named itemm**
+   - Kya hua: INSERT mein column ka naam galat likha.
+   - Fix: column ke naam CREATE wale se match karo (jaise dictionary key ka typo).
+
+### Questions
+- **practice.db kya hai?** Poora database ek hi file mein. connect() ise bana deta hai agar ye missing ho.
+- **SQL quotes mein kyun?** Python SQL nahi samajhta, wo text SQLite ko pass karta hai. Isliye SQL ke typo run karte waqt pakde jaate hain.
+- **Dobara chalane pe id 2 kyun aayi?** IF NOT EXISTS table ko nahi todta, aur INSERT nayi row jodta hai, jiska id SQLite aage badha deta hai.
+
+## Day 11 — Block 2: SELECT, WHERE, ORDER BY aur fetchall() loop
+
+### Cheat sheet
+
+**(a) SELECT * vs chune hue columns**
+- Kya karta hai: table se data padhta hai. * saare columns lata hai, jabki column ke naam comma se likhne par sirf wahi columns aate hain.
+- Kab use karein: jab poora record chahiye tab SELECT *, jab sirf kuch fields chahiye (jaise item aur amount) tab columns ke naam likho.
+- Aisa hi kyun / Why not hamesha *: kam columns maangne par result chhota aur saaf rehta hai, aur tuple mein sirf wahi values aati hain jo kaam ki hain.
+- Dhyan rakhein: SELECT sirf data padhta hai (pure read), practice.db mein kuch badalta nahi. Isliye conn.commit() ki zaroorat nahi hoti aur baar-baar chalane par nayi rows nahi judti.
+- Syntax: SELECT * FROM expenses  ya  SELECT item, amount FROM expenses
+- Example:
+```python
+cur.execute("SELECT item, amount FROM expenses")
+print(cur.fetchall())   # [('tea', 20), ('tea', 20), ('bus', 15)]
+```
+
+**(b) WHERE (filtering)**
+- Kya karta hai: sirf un rows ko rakhta hai jo condition poori karti hain (Python ke if jaisa).
+- Kab use karein: jab poori table nahi, sirf specific rows chahiye (jaise sirf 'tea' wale expenses).
+- Aisa hi kyun / Why not Python mein if loop: database khud filter karke sirf matching rows bhejta hai, Python ko faltu rows nahi uthani padti.
+- Dhyan rakhein: SQL mein barabar check karne ke liye single = lagta hai (Python ka == nahi). Double-quoted SQL string ke andar text value single quotes mein likhte hain, jaise 'tea'.
+- Syntax: SELECT * FROM expenses WHERE item = 'tea'
+- Example:
+```python
+cur.execute("SELECT * FROM expenses WHERE item = 'tea'")
+print(cur.fetchall())   # [(1, 'tea', 20), (2, 'tea', 20)]
+```
+
+**(c) ORDER BY (sorting)**
+- Kya karta hai: aane wali rows ko kisi column ke hisaab se sort karta hai.
+- Kab use karein: jab data chhote se bade (ASC) ya bade se chhote (DESC) order mein dikhana ho.
+- Aisa hi kyun / Why not Python ka sort(): SQLite result bhejte waqt hi sort kar deta hai, alag se Python sorting code nahi likhna padta.
+- Dhyan rakhein: ASC (chhote se bada) default hota hai; bade se chhote ke liye DESC likhte hain.
+- Syntax: SELECT * FROM expenses ORDER BY amount ASC
+- Example:
+```python
+cur.execute("SELECT * FROM expenses ORDER BY amount ASC")
+# (3, 'bus', 15) pehle aayega, phir 20 wali tea rows
+```
+
+**(d) rows, row aur for loop (fetchall ke saath)**
+- Kya karta hai: cur.fetchall() saari matching rows ko ek list of tuples mein deta hai. for row in rows: us list se ek-ek tuple nikal kar kaam karta hai.
+- Kab use karein: jab har row ko alag line par print karna ho ya uske amount ka total nikalna ho.
+- Aisa hi kyun / Why not seedha print(cur.fetchall()): seedha print karne par raw list of tuples dikhti hai; loop se clean format aur calculation kar sakte hain.
+- Dhyan rakhein: rows aur row sirf variable ke naam hain (koi special keyword nahi). rows ek list hai, aur row ek tuple hai (dictionary nahi). Isliye values position se milti hain: row[0] id, row[1] item, row[2] amount. Agar sirf 2 columns select kiye toh tuple mein sirf row[0] aur row[1] honge.
+- Syntax: rows = cur.fetchall() ke baad for row in rows:
+- Example:
+```python
+rows = cur.fetchall()               # [(3, 'bus', 15), (1, 'tea', 20), (2, 'tea', 20)]
+for row in rows:                    # har baar ek tuple milta hai
+    print(row[0], row[1], row[2])   # 3 bus 15, phir 1 tea 20, phir 2 tea 20
+```
+
+### Error log
+1. **sqlite3.OperationalError: no such table: spends**
+   - Kya hua: FROM ke baad galat table ka naam (spends) likha, jabki database mein table ka naam expenses hai.
+   - Fix: table ka sahi naam likho jo CREATE TABLE mein rakha tha.
+2. **sqlite3.OperationalError: no such column: amountt**
+   - Kya hua: SELECT mein column ka naam galat likha (amountt).
+   - Fix: column ka naam CREATE TABLE wale naam (amount) se bilkul match karo.
+
+### Questions to ask
+- **SELECT mein conn.commit() kyun nahi chahiye?** Kyunki SELECT sirf padhta hai, practice.db file mein kuch badalta nahi. commit() sirf tab chahiye jab INSERT/DELETE jaisa write ho.
+- **Pure read ka matlab kya hai?** Aisa script jisme sirf SELECT ho aur koi INSERT na ho — ise 50 baar bhi chalao toh table mein extra duplicate rows nahi judti.
+- **rows aur row kya hain — list ya dictionary?** rows ek list hai (tuples ki), aur loop mein row us list ka ek tuple hai — dictionary nahi.
+
+### Pseudocode - 
+## Day 11 — Block 3: Placeholders (?), SQL Injection aur Expense Menu (SQLite)
+
+### Cheat sheet
+
+**(a) `?` Placeholders vs f-strings (SQL Injection)**
+- Kya karta hai: `?` SQL string ke andar ek sealed box banata hai jisme Python apni value alag se bhejta hai (tuple ke through).
+- Kab use karein: hamesha jab bhi user ka `input()` ya koi Python variable SQL query mein bhejna ho (`INSERT`, `WHERE`, `DELETE`).
+- Aisa hi kyun / Why not f-string: f-string (`f"... '{user_item}'"`) user ke text ko seedha SQL command mein chipka deta hai. `McDonald's` jaisa apostrophe query tod deta hai, aur `' OR '1'='1` jaisa input SQL injection karke poori table leak kar sakta hai.
+- Dhyan rakhein: agar sirf **ek** `?` hai toh tuple mein comma lagana zaroori hai — `(item,)`. Bina comma ke Python use tuple nahi, plain string maanta hai aur SQLite error de deta hai.
+- Syntax: `cur.execute("SELECT * FROM expenses WHERE item = ?", (item,))`
+- Example:
+```python
+item = input("Enter item: ")
+cur.execute("SELECT * FROM expenses WHERE item = ?", (item,))  # safe, 1-item tuple
+```
+
+**(b) Menu Program ka SQLite Structure**
+- Kya karta hai: ek baar database khol kar table banata hai, `while True:` menu mein baar-baar queries chalata hai, aur quit par connection band karta hai.
+- Kab use karein: jab koi CLI program user ke input par baar-baar data save aur read kare.
+- Aisa hi kyun / Why not har loop mein connect/close: `connect()`, `cursor()`, aur `CREATE TABLE IF NOT EXISTS` loop ke upar sirf ek baar chalana clean aur fast hota hai; `conn.close()` loop ke baad ek baar.
+- Dhyan rakhein: `INSERT` ke baad `conn.commit()` zaroori hai; `SELECT` ke baad nahi. Empty result check karne ke liye `if rows == []:` use karo, aur `else:` mein total print karo taaki missing item par 0 aur "not found" dono saath na print hon.
+- Syntax:
+```python
+conn = sqlite3.connect("expenses.db")
+cur = conn.cursor()
+cur.execute("CREATE TABLE IF NOT EXISTS expenses (id INTEGER PRIMARY KEY, item TEXT, amount INTEGER)")
+# while True: menu ...
+conn.close()
+```
+
+**(c) SQL `SUM(amount)` (Extra Idea)**
+- Kya karta hai: database ke andar hi column ke saare numbers jod kar ek result deta hai.
+- Kab use karein: jab sirf total chahiye aur saari rows Python mein laakar loop chalane ki zaroorat na ho.
+- Aisa hi kyun / Why not hamesha Python loop: badi tables (hazaaron rows) mein `SUM` sirf 1 value wapas bhejta hai, poori table memory mein nahi laata.
+- Dhyan rakhein: `fetchall()` ek list ke andar ek tuple deta hai, jaise `[(55,)]`, isliye value `rows[0][0]` se nikalti hai. Empty table par `[(None,)]` aata hai (`0` nahi), toh `if total is None: total = 0` check karna padta hai.
+- Syntax: `cur.execute("SELECT SUM(amount) FROM expenses")`
+- Example:
+```python
+cur.execute("SELECT SUM(amount) FROM expenses")
+total = cur.fetchall()[0][0]   # 55 (ya None agar table khaali ho)
+if total is None:
+    total = 0
+```
+
+### Error log
+1. **`CREATE TABLE` mein `TABLE` bhool gaye (line 6)**
+   - Kya hua: `CREATE IF NOT EXISTS ...` likha, `TABLE` keyword miss ho gaya (`scratch` file dekh kar theek kiya).
+   - Fix: poora syntax yaad rakho — `CREATE TABLE IF NOT EXISTS expenses (...)`.
+2. **`INSERT` syntax bhool gaye (line 18)**
+   - Kya hua: `INTO`, table ke baad `(item, amount)`, aur `VALUES` bhool gaye (`scratch` file dekh kar theek kiya).
+   - Fix: `INSERT INTO expenses (item, amount) VALUES (?, ?)`.
+3. **Empty list check aur uska order nahi pata tha (`if rows == []:`, line 23)**
+   - Kya hua: `if rows == []:` instructions se dekha, aur shuru mein order nahi pata tha ki check loop se pehle aayega ya baad mein (baad mein samajh aa gaya).
+   - Fix: `rows = cur.fetchall()` ke turant baad, `for` loop se pehle `if rows == []:` check karo.
+4. **Choice 4 mein `print` bhool gaye + indentation + double output (line 44)**
+   - Kya hua: pehle `print("Total for", ...)` likhna hi bhool gaye (run karke khud pakda), aur ise `for` ke indent par (loop ke bahar) rakhna tha; uske baad bina `else:` ke hone par missing item (`car`) par `0` aur "not found" dono print ho gaye.
+   - Fix: `if rows == []:` mein not-found message, aur `else:` ke andar `for` loop + uske baad (loop ke bahar, `for` ke indent par) `print` rakho.
+
+   ### Questions to ask
+- **f-string (`f"..."`) kya hota hai?** String ke quotes ke aage `f` lagane se Python `{variable}` ki jagah us variable ki actual value rakh deta hai (normal `print()` ke liye achha hai, par SQL query banane ke liye khatarnak).
+- **SQL mein f-string kyun khatarnak hai?** Kyunki user ka input seedha SQL command ka hissa ban jaata hai. `McDonald's` jaisa apostrophe (`'`) query tod deta hai, aur `' OR '1'='1` jaisa input SQL injection karke poori table leak kar deta hai. `?` placeholder user input ko sirf plain text data rakhta hai.
+- **1-item tuple `(item,)` mein comma kyun zaroori hai?** Do values `("tea", 20)` mein comma pehle se hota hai. Ek value mein bina comma `(item)` ko Python plain string maanta hai, tuple nahi — isliye `(item,)` likhna zaroori hai.
+- **Kya har menu option ke liye alag function (`def`) banana zaroori hai?** Nahi. Seedha `if / elif` ke andar likhna chhote scripts mein simpler hota hai kyunki `conn` aur `cur` pehle se available rehte hain. Functions bade programs mein clean lagte hain, par tab `conn` aur `cur` ko har function mein pass karna padta hai.
+- **`if rows == []:` ka order kya hona chahiye?** `rows = cur.fetchall()` ke turant baad aur `for row in rows:` loop se pehle, aur `else:` ke andar loop + print — taaki empty list par sirf "not found / empty" print ho.
+- **Choice 4 mein `if item == row[1]:` zaroori tha kya?** Nahi — SQL ka `WHERE item = ?` pehle hi sirf matching rows lata hai, isliye `if rows == []:` check kaafi hai.
+  
+  ## Day 11 — Block 4: Closed-Book Rebuild aur DELETE FROM ... WHERE
+
+### Cheat sheet
+
+**(a) `DELETE FROM ... WHERE`**
+- Kya karta hai: table se condition match karne wali poori row(s) hamesha ke liye hata deta hai.
+- Kab use karein: jab koi galat ya purana record database se mitana ho (jaise id se ek expense hatana).
+- Aisa hi kyun / Why not bina `WHERE`: `DELETE FROM expenses` bina `WHERE` chalane par table ki saari rows delete ho jaati hain.
+- Dhyan rakhein:
+  1. `DELETE` mein `*` nahi lagta — seedha `DELETE FROM` likhte hain (kyunki poori row hat'ti hai, columns nahi).
+  2. `DELETE` file badalta hai, isliye `conn.commit()` zaroori hai, warna restart par row wapas aa jaayegi.
+  3. Delete hui `id` dobara use nahi hoti — id 2 hatane ke baad nayi row ko id 4 milti hai.
+  4. Delete karne se pehle `SELECT * FROM expenses WHERE id = ?` se check kar lena achha rehta hai taaki missing id par clean message dikhe.
+- Syntax: `cur.execute("DELETE FROM expenses WHERE id = ?", (item_id,))`
+- Example:
+```python
+cur.execute("SELECT * FROM expenses WHERE id = ?", (item_id,))
+if cur.fetchall() == []:
+    print("No such id")
+else:
+    cur.execute("DELETE FROM expenses WHERE id = ?", (item_id,))
+    conn.commit()
+```
+
+**(b) `.gitignore` mein `*.db` wildcard**
+- Kya karta hai: repo ke saare `.db` database files (`practice.db`, `expenses.db`, `rebuild.db`) ko Git tracking se bahar rakhta hai.
+- Kab use karein: har local SQLite project mein, taaki tumhara local test data GitHub par na jaaye (bilkul Day 10 ke `*.log` jaisa).
+- Aisa hi kyun / Why not har `.db` file ka naam alag likhna: `*.db` likhne se aage banne wali koi bhi nayi `.db` file apne aap ignore ho jaati hai.
+- Dhyan rakhein: `git check-ignore -v practice.db expenses.db rebuild.db` se confirm kar sakte ho ki rule match ho raha hai.
+
+### Error log
+1. **`CREATE TABLE IF NOT EXISTS` mein galti (line 6 — `#Wrote EXISTS, Found with error`)**
+   - Kya hua: `IF NOT EXISTS` wala hissa galat likh diya, run karne par error se pakda.
+   - Fix: poora phrase check karo — `CREATE TABLE IF NOT EXISTS expenses (...)`.
+2. **`SyntaxWarning: 'str' object is not callable; perhaps you missed a comma?` (line 18)**
+   - Kya hua: `cur.execute("INSERT INTO ..." (item, amount))` mein SQL string aur tuple ke beech `,` bhool gaye (error aur pichhli file se compare karke pakda).
+   - Fix: SQL string aur tuple ke beech comma lagao: `cur.execute("...", (item, amount))`.
+3. **Choice 2 mein `ORDER BY amount ASC` bhool gaye (line 22)**
+   - Kya hua: sorting lagana bhool gaye; run karne par output dekh kar khud `ORDER BY amount ASC` joda.
+   - Fix: `SELECT * FROM expenses ORDER BY amount ASC`.
+4. **Choice 3 mein `print` ke andar `total` variable bhool gaye (line 35)**
+   - Kya hua: `print("Total = ")` mein `total` pass karna bhool gaye; run karne par khud pakda aur joda.
+   - Fix: `print("Total = ", total)`.
+5. **`IndexError: list index out of range` (`total += rows[2]`, line 45)**
+   - Kya hua: singular `row[2]` ki jagah poori list `rows[2]` likh diya (list mein sirf 2 tuples the); error se khud pakda.
+   - Fix: loop ke andar `row[2]` use karo, `rows[2]` nahi.
+6. **`DELETE * FROM expenses ...` syntax error (line 55)**
+   - Kya hua: `SELECT *` ki aadat se `DELETE` mein `*` likh diya; error se khud hataya.
+   - Fix: `DELETE FROM expenses WHERE id = ?` (koi `*` nahi).
+
+### Questions to ask
+- **Delete hone ke baad id 2 wapas kyun nahi mili?** `INTEGER PRIMARY KEY` hamesha pichhle sabse bade number se aage badhta hai (3 ke baad 4), taaki purani deleted id kisi naye record se mix na ho.
+- **`input()` string hone ke baad bhi `WHERE id = ?` kyun chal gaya?** SQLite `INTEGER` column ke saath `"2"` ko khud `2` bana leta hai, par `int(input(...))` likhna cleaner habit hai.
+
+### Day 11 — Pseudocode / Program Plan (SQLite Expense Tracker + Delete)
+
+1. SETUP (Runs once at top)
+   - `import sqlite3`
+   - Connect to database file: `conn = sqlite3.connect("expenses.db")` (or `rebuild.db`)
+   - Create cursor: `cur = conn.cursor()`
+   - Create table safely:
+     `CREATE TABLE IF NOT EXISTS expenses (id INTEGER PRIMARY KEY, item TEXT, amount INTEGER)`
+
+2. MAIN LOOP (`while True`)
+   - Print menu: (1) Add, (2) Show all, (3) Show total, (4) Total for one item, (5) Delete by id, (6) Quit
+   - Ask for `choice`
+
+   - IF choice == Add:
+       - Ask for `item` (text) and `amount` (`int`)
+       - `INSERT INTO expenses (item, amount) VALUES (?, ?)` with `(item, amount)`
+       - `conn.commit()` (write -> save to disk)
+
+   - ELIF choice == Show all:
+       - `SELECT * FROM expenses ORDER BY amount ASC`
+       - `rows = cur.fetchall()`
+       - IF `rows == []` -> print empty message
+       - ELSE -> loop `for row in rows:` and print `row[0]`, `row[1]`, `row[2]`
+
+   - ELIF choice == Show total:
+       - `SELECT * FROM expenses` -> `rows = cur.fetchall()`
+       - Set `total = 0`, loop `for row in rows: total += row[2]`, print `total`
+       - *(Optional SQL shortcut: `SELECT SUM(amount) FROM expenses` -> handle `None` as `0`)*
+
+   - ELIF choice == Total for one item:
+       - Ask for `item`
+       - `SELECT * FROM expenses WHERE item = ?` with `(item,)`
+       - `rows = cur.fetchall()`
+       - IF `rows == []` -> print `"not found"`
+       - ELSE -> loop `for row in rows: total += row[2]` -> print `total`
+
+   - ELIF choice == Delete by id:
+       - Ask for `item_id` (`int`)
+       - Check existence first: `SELECT * FROM expenses WHERE id = ?` with `(item_id,)`
+       - IF `cur.fetchall() == []` -> print `"id not found"`
+       - ELSE -> `DELETE FROM expenses WHERE id = ?` with `(item_id,)` -> `conn.commit()`
+
+   - ELIF choice == Quit:
+       - `break`
+
+   - ELSE:
+       - Print `"Invalid choice"`
+
+3. CLEANUP (Runs once after loop)
+   - `conn.close()`
 
