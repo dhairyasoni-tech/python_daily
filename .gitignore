@@ -3,4 +3,4 @@ expenses.json
 github_history.json
 .env
 __pycache__/
-*db
+*.db
