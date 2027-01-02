@@ -1479,3 +1479,230 @@ else:
 3. CLEANUP (Runs once after loop)
    - `conn.close()`
 
+
+## Day 12 — Block 1: UPDATE aur .db Backup/Restore
+
+### Cheat sheet
+
+**(a) UPDATE ... SET ... WHERE**
+- Kya karta hai: table ke andar pehle se maujood kisi row ke ek ya zyada columns ki value badalta hai (row ki id wahi rehti hai).
+- Kab use karein: jab kisi existing record ko edit karna ho (jaise galat amount theek karna ya purani profile update karna) bina row delete kiye.
+- Aisa hi kyun (why not DELETE + INSERT): DELETE aur INSERT karne se purani row aur uski original id chali jaati hai aur nayi id banti hai. UPDATE usi row ko jagah par theek kar deta hai aur CRUD (Create, Read, Update, Delete) poora karta hai.
+- Dhyan rakhein:
+  1. SET keyword zaroori hai, warna syntax error aata hai.
+  2. WHERE lagana sabse zaroori hai — bina WHERE ke SQLite koi error nahi deta aur table ki saari rows silently overwrite kar deta hai.
+  3. Tuple ke values left se right ? ke order se match hone chahiye: SET amount = ? WHERE id = ? ke liye (25, 1).
+  4. UPDATE file badalta hai, isliye conn.commit() zaroori hai.
+  5. Do columns ek saath badalne ke liye comma lagate hain: SET item = ?, amount = ? WHERE id = ?.
+- Syntax: UPDATE expenses SET amount = ? WHERE id = ?
+- Example:
+```python
+cur.execute("UPDATE expenses SET amount = ? WHERE id = ?", (25, 1))
+conn.commit()
+# sirf id 1 ka amount 20 se 25 hua; baaki rows same rahi
+```
+
+**(b) PowerShell Copy-Item (.db Backup aur Restore)**
+- Kya karta hai: kisi file ki exact duplicate copy banata hai, aur ulta chalane par backup se original file wapas restore kar deta hai.
+- Kab use karein: kisi bhi database file par risky UPDATE ya DELETE test karne se pehle.
+- Aisa hi kyun (why not seedha live .db par test): bina WHERE ke UPDATE ya DELETE chalne par data turant overwrite ho jaata hai aur SQLite mein Ctrl+Z (undo) nahi hota. Backup hone se ek command mein purana data wapas aa jaata hai.
+- Dhyan rakhein: pehla path source file hota hai aur doosra destination file. Restore karte waqt backup file pehle aur original file doosre number par likhte hain.
+- Syntax:
+  Backup: Copy-Item scratch/practice_update.db scratch/practice_update_backup.db
+  Restore: Copy-Item scratch/practice_update_backup.db scratch/practice_update.db
+- Example:
+  Copy-Item scratch/practice_update.db scratch/practice_update_backup.db
+  Copy-Item scratch/practice_update_backup.db scratch/practice_update.db
+
+### Error log
+1. **sqlite3.OperationalError: near "amount": syntax error**
+   - Kya hua: UPDATE expenses amount = ? WHERE id = ? likha — SET keyword bhool gaye.
+   - Fix: table ke naam ke turant baad SET likho: UPDATE expenses SET amount = ? WHERE id = ?.
+2. **Silent bug — bina WHERE ke UPDATE (saari rows 999 ho gayi)**
+   - Kya hua: UPDATE expenses SET amount = ? bina WHERE ke chalaya. SQLite ne koi error nahi diya aur sabhi 4 rows ka amount 999 kar diya.
+   - Fix: UPDATE aur DELETE chalane se pehle hamesha WHERE check karo, aur risky test se pehle Copy-Item se backup banao.
+
+### Questions to ask
+- **Bina WHERE ke UPDATE par error kyun nahi aaya?** Kyunki bina WHERE ke UPDATE valid SQL hai — uska matlab hota hai "poore table ki har row badal do". Isliye ye typo se zyada khatarnak bug hai.
+- **UPDATE karne par row ki id badalti hai kya?** Nahi, id wahi rehti hai; sirf SET mein likhe columns ki value badalti hai.
+- **Kya UPDATE ke baad conn.commit() zaroori hai?** Haan — INSERT, UPDATE aur DELETE teeno file badalte hain, isliye teeno ke baad commit() lagta hai.
+
+## Day 12 — Block 2: GROUP BY, SUM aur COUNT
+
+### Cheat sheet
+
+**(a) GROUP BY (SUM aur COUNT ke saath)**
+- Kya karta hai: table ki rows ko ek column ki same value ke hisaab se buckets mein jorta hai, aur har bucket ke liye ek summary number nikaalta hai (jaise SUM ya COUNT).
+- Kab use karein: jab har category ya item ka alag-alag total ya count ek hi query mein chahiye ho (jaise har item par kitna kharcha hua aur kitni baar hua).
+- Aisa hi kyun (why not har item ke liye alag WHERE query ya Python loop): har item ke liye alag SELECT ... WHERE item = ? chalane se code lamba aur slow ho jaata hai. GROUP BY poori breakdown ek single query mein de deta hai.
+- Dhyan rakhein:
+  1. SQLite andar pehle FROM chalata hai, phir GROUP BY se buckets banata hai, aur aakhir mein SELECT chalata hai.
+  2. SUM(amount) bucket ke saare numbers jodta hai; COUNT(*) bucket ki total rows ginta hai.
+  3. Dono ek saath bhi chal sakte hain: SELECT item, COUNT(*), SUM(amount) FROM expenses GROUP BY item (3-item tuple milega: row[0], row[1], row[2]).
+  4. SELECT mein koi extra column (jaise id) mat likho jo na GROUP BY mein ho aur na SUM/COUNT ke andar — SQLite bina error diye koi bhi ek value utha leta hai aur baaki chhod deta hai (misleading data).
+- Syntax:
+  SELECT item, SUM(amount) FROM expenses GROUP BY item
+  SELECT item, COUNT(*) FROM expenses GROUP BY item
+  SELECT item, COUNT(*), SUM(amount) FROM expenses GROUP BY item
+- Example:
+```python
+cur.execute("SELECT item, COUNT(*), SUM(amount) FROM expenses GROUP BY item")
+for row in cur.fetchall():
+    print(row[0], "-> count:", row[1], "-> total:", row[2])
+# tea -> count: 2 -> total: 45
+```
+
+**(b) SELECT Clauses ka Fixed Order (WHERE vs GROUP BY vs ORDER BY vs SET)**
+- Kya karta hai: har SQL clause ka alag kaam aur fixed jagah hoti hai.
+- Kab use karein: jab ek query mein filtering, grouping aur sorting mein se ek ya zyada kaam karne hon.
+- Aisa hi kyun (why not koi bhi order): SQL fixed order expect karta hai — jagah badalne par syntax error aata hai. Aur SET sirf UPDATE ke saath aata hai, SELECT mein kabhi nahi.
+- Dhyan rakhein:
+  1. SET = value edit karna (sirf UPDATE mein).
+  2. WHERE = rows filter karna / hatana (pehle chalta hai).
+  3. GROUP BY = same values ko bucket mein merge karna (WHERE ke baad).
+  4. ORDER BY = aakhiri output ko sort karna (sabse last mein).
+- Syntax:
+  SELECT item, SUM(amount) FROM expenses WHERE amount > 10 GROUP BY item ORDER BY SUM(amount) ASC
+- Example:
+```python
+# Filter -> Squish -> Sort
+cur.execute("SELECT item, SUM(amount) FROM expenses WHERE amount > 10 GROUP BY item ORDER BY SUM(amount) ASC")
+```
+
+### Error log
+1. **Un-grouped column bug (SELECT id, item, SUM(amount) FROM expenses GROUP BY item)**
+   - Kya hua: id na GROUP BY mein tha na SUM/COUNT mein. SQLite ne error nahi diya, balki tea ke dono ids (1 aur 3) mein se sirf 1 utha liya aur tuple ke index bhi shift ho gaye (1 -> total: tea print hua).
+   - Fix: GROUP BY wali query ke SELECT mein sirf wahi columns rakho jo GROUP BY mein hain ya SUM()/COUNT() ke andar hain.
+2. **sqlite3.OperationalError: near "item": syntax error**
+   - Kya hua: GROUP BY item ki jagah GROUP item likh diya (BY bhool gaye).
+   - Fix: hamesha poora keyword GROUP BY likho.
+
+### Questions to ask
+- **SELECT id, item, SUM(amount) ... GROUP BY item mein kya dono tea rows merge hui?** Haan — GROUP BY ne dono tea rows ko ek bucket mein merge karke amount 45 jod diya, par id merge nahi ho sakta isliye SQLite ne bina warning ke sirf ek id (1) dikha diya aur id 3 chhod diya.
+- **WHERE, GROUP BY, ORDER BY aur SET mein kya farq hai?** SET sirf UPDATE mein value badalta hai; SELECT mein WHERE rows filter karta hai, GROUP BY unhe buckets mein merge karta hai, aur ORDER BY final list ko sort karta hai.
+
+## Day 12 — Block 3: UNIQUE, None/NULL, String Cleaning aur day12_github_sql.py
+
+### Cheat sheet
+
+**(a) None (Python) <-> NULL (SQL) aur UNIQUE guard**
+- Kya karta hai: missing values Python mein `None` aur SQLite mein `NULL` hote hain; `sqlite3` dono ke beech automatically convert karta hai. `UNIQUE` column par lagane se database khud duplicate row rokta hai aur `sqlite3.IntegrityError` deta hai.
+- Kab use karein: jab koi value unique rehni chahiye (jaise GitHub `login`) ya blank fields save karni hon (jaise `bio`).
+- Aisa hi kyun (why not Day 9 ka `found + break` loop): Python loop mein bug hone par duplicate chupchap save ho sakta hai. `UNIQUE` database ke andar guard rakhta hai — bhool jaane par bhi SQLite duplicate block kar deta hai.
+- Dhyan rakhein:
+  1. SQLite ka `UNIQUE` case-sensitive hota hai (`"torvalds"` aur `"Torvalds"` alag maane jaate hain).
+  2. `NULL` jab `cur.fetchall()` se wapas aata hai to real Python `None` hota hai (quotes ke bina — string `"None"` ya `"NULL"` nahi).
+- Syntax:
+  CREATE TABLE IF NOT EXISTS profiles (id INTEGER PRIMARY KEY, login TEXT UNIQUE, name TEXT, bio TEXT, location TEXT)
+- Example:
+```python
+cur.execute("INSERT INTO profiles (login, name) VALUES (?, ?)", ("ghost", None))
+# DB mein name = NULL save hoga; fetchall() wapas ('ghost', None) dega.
+```
+
+**(b) .strip() aur .lower() (+ data.get("login", username).lower())**
+- Kya karta hai: `.strip()` string ke dono kinaron ki extra spaces hataata hai (beech ki nahi); `.lower()` saare capital letters ko lowercase bana deta hai.
+- Kab use karein: user ke `input()` par `.strip().lower()` aur GitHub API se aane wale `login` par `.lower()`.
+- Aisa hi kyun (why not sirf `username.lower()` save karein): agar kisi ne account rename kiya ho aur redirect ho jaye, to `data.get("login")` GitHub ka asli naya username deta hai. Aur Choice 3 (Delete) aur Choice 4 (Confirm) mein API call nahi hoti, isliye wahan input par `.strip().lower()` lagana zaroori hai taaki DB ke lowercase `login` / `"y"` / `"n"` se match ho.
+- Dhyan rakhein:
+  1. `.strip()` aur `.lower()` original string nahi badalte — naya cleaned string return karte hain.
+  2. `data.get("login", username)` mein `username` backup default hai taaki agar `"login"` key kabhi missing ho to `None.lower()` se `AttributeError` crash na ho.
+- Syntax:
+  clean = input("...").strip().lower()
+  login = data.get("login", username).lower()
+- Example:
+```python
+"  ToRvAlDs  ".strip().lower()   # -> "torvalds"
+"   ".strip()                    # -> "" (empty input pakadne ke liye easy)
+```
+
+**(c) `or` fallback vs `if ... is None`**
+- Kya karta hai: `or` left side check karta hai; agar wo `None` ya empty string `""` ho to right side wali default value return kar deta hai.
+- Kab use karein: `data.get("bio")` jaise fields ko `"Not set"` mein clean karne ke liye (Day 9 ka `if bio is None:` bhi bilkul sahi hai — `or` bas shortcut hai jo `""` ko bhi pakad leta hai).
+- Aisa hi kyun (why not sirf `data.get("bio", "Not set")`): GitHub JSON mein `"bio"` key present hoti hai par value `None` hoti hai, isliye `.get()` ka default ignore ho jaata hai.
+- Syntax:
+  bio = data.get("bio") or "Not set"
+- Example:
+```python
+{"bio": None}.get("bio") or "Not set"   # -> "Not set"
+{"bio": ""}.get("bio") or "Not set"     # -> "Not set"
+```
+
+**(d) `return` vs `continue` vs `break`**
+- Kya karta hai:
+  1. `return` — function (`def`) ko wahi rok kar seedha caller (menu) par wapas bhejta hai. Isse lambe `else:` block ki zaroorat nahi padti.
+  2. `continue` — loop (`while`/`for`) ke bache hue code ko skip karke loop ke top par bhejta hai.
+  3. `break` — poore loop ko band karke loop ke bahar nikal jaata hai (Day 9 line 35 `for`, line 79 `while True:`).
+- Dhyan rakhein: `return` aur `continue` dono single-word statements hain (bina brackets ke). Loop ke bahar kisi `def` function mein seedha `continue` likhne par `SyntaxError: 'continue' not properly in loop` aata hai.
+- Syntax:
+  # function ke andar:
+  if username == "":
+      print("Invalid")
+      return
+  # loop ke andar:
+  if username == "":
+      print("Invalid")
+      continue
+
+**(e) `try INSERT / except sqlite3.IntegrityError -> UPDATE` vs `SELECT` first**
+- Kya karta hai: `try` mein `INSERT` try karta hai; agar `login` pehle se DB mein ho to SQLite `IntegrityError` deta hai, jise `except` block `else:` ki tarah pakad kar us row ko `UPDATE` se refresh kar deta hai.
+- Kab use karein: jab naya record save karna ho aur duplicate milne par skip (Day 9) karne ke bajaye fresh API data se update karna ho.
+- Alternative (Method B — `SELECT` first + `if/else`): pehle `SELECT * FROM profiles WHERE login = ?` chalao — `rows == []` ho to `INSERT`, warna `UPDATE` (`UNIQUE` phir bhi safety net bana rehta hai). Dono methods same result dete hain; `try/except` naye user ke liye sirf 1 query mein kaam kar deta hai.
+- Dhyan rakhein:
+  1. `conn.commit()` `try` (`INSERT`) aur `except` (`UPDATE`) **dono** ke baad zaroori hai.
+  2. `UPDATE` mein tuple ka order `?` ke left-to-right order se match hona chahiye (`login` aakhir mein agar `WHERE login = ?` last mein hai).
+  3. Ye pattern yahan isliye kaam karta hai kyunki `id` auto-generate hota hai aur `login TEXT UNIQUE` hi akela manual constraint hai.
+- Syntax:
+  try:
+      cur.execute("INSERT INTO profiles (login, name, bio, location) VALUES (?, ?, ?, ?)", (login, name, bio, location))
+      conn.commit()
+  except sqlite3.IntegrityError:
+      cur.execute("UPDATE profiles SET name = ?, bio = ?, location = ? WHERE login = ?", (name, bio, location, login))
+      conn.commit()
+
+**(f) `cur.rowcount` aur `DELETE FROM` (WHERE ke saath vs bina WHERE)**
+- Kya karta hai: `cur.rowcount` (attribute hai — bina `()` ke) batata hai ki aakhiri `DELETE` ya `UPDATE` ne kitni rows badli ya delete ki (`0` = kuch match nahi hua).
+- Kab use karein: Choice 3 (ek delete) mein `WHERE login = ?` + `cur.rowcount == 0` check; Choice 4 (Clear all) mein bina `WHERE` ka `DELETE FROM profiles` sirf `y` confirmation ke baad.
+- Aisa hi kyun (why not startup par `DELETE FROM profiles`): startup par rakhne se wo file mode `"w"` ki tarah har restart par poori history mita dega (jaise sirf `scratch_unique.py` mein clean testing ke liye rakha tha).
+- Dhyan rakhein: 1-item tuple mein trailing comma zaroori hai — `(login,)`, warna Python string ke letters ko alag-alag items maan kar crash kar dega.
+- Syntax:
+  cur.execute("DELETE FROM profiles WHERE login = ?", (login,))
+  conn.commit()
+  if cur.rowcount == 0: ...
+
+### Error log
+1. **sqlite3.OperationalError: near ",": syntax error**
+   - Kya hua: `CREATE TABLE` mein `id INTEGER PRIMARY` ke baad `KEY` bhool gaye.
+   - Fix: poora `INTEGER PRIMARY KEY` likha.
+2. **sqlite3.IntegrityError: UNIQUE constraint failed: profiles.login**
+   - Kya hua: `scratch_unique.py` mein `try/except` hatane par duplicate `"torvalds"` ko SQLite ne block karke crash kiya.
+   - Fix: `try / except sqlite3.IntegrityError:` lagaya.
+3. **Case-sensitivity duplicate (`"Torvalds"` row 3 ban gaya)**
+   - Kya hua: SQLite `UNIQUE` capital aur small letters ko alag maanta hai.
+   - Fix: save karte waqt `data.get("login", username).lower()` aur delete/confirm input par `.strip().lower()` lagaya.
+4. **Stacked errors `except` block ke andar**
+   - Kya hua: `except sqlite3.IntegrityError:` ke andar `UPDATE` mein table `expenses` likh diya aur `SET` ki jagah `FROM`. Jab `except` ke andar naya error aata hai, Python pehla error (`IntegrityError`), phir `"During handling of the above exception, another exception occurred:"`, aur naya error — sab saath print kar deta hai.
+   - Fix: `UPDATE profiles SET ... WHERE login = ?` likha.
+5. **sqlite3.OperationalError: no such table: expenses (Choice 4, line 74)**
+   - Kya hua: Day 11 ki aadat se `DELETE FROM expenses` likh diya, jabki `github.db` mein table ka naam `profiles` hai.
+   - Fix: `DELETE FROM profiles` kiya.
+6. **Choice 4 capital `"N"` / `"Y"` miss**
+   - Kya hua: `confirm = input(...)` par `.strip().lower()` lagana reh gaya tha, to `"Y"` / `"N"` `else:` branch mein chale jaate.
+   - Fix: `confirm = input(...).strip().lower()` lagaya aur `"N"` / `"Y"` dono test kiye.
+7. **Live `ConnectionError` test (Step 4)**
+   - Kya hua: `octocat` lookup par internet glitch aaya — app crash nahi hui, `"Check your URL/Internet connection again."` print karke wapas menu par aa gayi, aur retry par save ho gaya.
+
+### Questions to ask
+- **`scratch_unique.py` mein `DELETE FROM profiles` kya file mode `"w"` ki tarah kaam karta hai, aur kya real app mein bhi startup par hoga?** Haan — bina `WHERE` wala `DELETE FROM profiles` table ke saare rows saaf karta hai, bilkul `"w"` mode ki tarah. Real app (`day12_github_sql.py`) mein ye startup par **nahi** hota (warna restart par history mit jaayegi); ye sirf Choice 4 (`Clear all`) mein `"y"` confirmation ke baad chalta hai.
+- **`cur.fetchall()` mein `NULL` kaisa dikhta hai — `"NULL"`, `"None"`, ya real `None`?** Real Python `None` (bina quotes ke). Database ke andar SQLite `NULL` store karta hai aur Python padhte waqt use automatically `None` mein convert kar deta hai.
+- **Day 9 mein `"Torvalds"` match kaise hua aur Day 12 mein `.lower()` kyun chahiye?** Day 9 mein koi `.lower()` code nahi tha — GitHub API ne khud official casing (`"torvalds"`) `data.get("login")` mein wapas bhej di thi. Day 12 mein Choice 3 (Delete) bina API call ke seedha SQLite se match karta hai aur SQLite ka `UNIQUE` case-sensitive hai, isliye `.lower()` zaroori hai.
+- **`or` fallback kyun bataya jab Day 9 mein `if ... is None` use kiya tha?** Day 9 wala `if bio is None:` bilkul valid hai aur use bhi rakh sakte ho. `or` sirf ek shortcut hai jo `None` ke saath empty string `""` ko bhi `"Not set"` bana deta hai; sirf `data.get("bio", "Not set")` akela kaam nahi karta kyunki GitHub JSON mein `"bio"` key maujood hoti hai (value `None` hoti hai).
+- **`data.get("login", username).lower()` mein `username` kyun daala jab Day 9 mein `data.get("login")` tha?** Day 9 mein uske aage `.lower()` nahi tha, to `None` aane par bhi crash nahi hota tha. `.lower()` lagane par agar `"login"` key kabhi missing ho to `None.lower()` crash ho jaata — `username` backup default rakhne se `.get()` hamesha string return karta hai. (GitHub `200` response par `"login"` aata hi hai, to ye sirf defensive safety hai.)
+- **`.lower()` ko `username` par kyun nahi laga sakte, `data.get("login")` par kyun lagate hain?** Normal accounts ke liye dono same result dete hain; par agar kisi ne account rename kiya ho aur GitHub redirect kare, to `username.lower()` purana naam save kar dega aur `data.get("login").lower()` GitHub ka asli current username save karega (no duplicate later).
+- **GitHub `login` par `.strip()` kyun nahi lagate?** Human `input()` mein accidental spaces aa sakti hain, isliye wahan `.strip()` chahiye. GitHub username rules spaces allow nahi karte (par capital letters allow karte hain), isliye `login` par `.lower()` kaafi hai (`.strip()` laga bhi do to harmless hai).
+- **Choice 1 ka code seedha `if choice == "1":` mein likhein ya `def check_profile():` function banayein?** Dono chalte hain, par ~25–30 lines ka code `def check_profile():` mein rakhne se menu loop clean aur readable rehta hai (Day 9 style). Function ke andar early exit ke liye `return` use hota hai; seedha `while True:` ke andar `continue` use hota hai.
+- **`return`, `continue` aur `break` mein kya farq hai?** `return` function band karke caller par lautata hai; `continue` loop ki sirf current turn skip karke loop ke top par jaata hai; `break` poore loop ko band kar deta hai.
+- **`scratch_unique.py` mein `except` mein `UPDATE` nahi tha, par yahan kyun?** Scratch test mein `"Fake Linus"` daal kar duplicate block check karna tha. Real app mein naya data seedha GitHub `200` response se aata hai, isliye duplicate milne par skip karne (Day 9) ke bajaye `except` ko `else:` ki tarah use karke row ko `UPDATE` se refresh karte hain.
+- **`check_profile()` ke andar `id` kyun print nahi kar rahe? Kya zaroori hai?** Zaroori nahi hai. GitHub API `id` nahi bhejta — SQLite use `INSERT` ke waqt generate karta hai. Print karne ke liye extra `SELECT id ...` chalana padega, jabki Choice 2 (`SELECT *`) pehle se `id` dikha deta hai.
+- **`except` ke andar `expenses` aur `FROM` likhne par extra errors kyun dikhe?** Python `except` block ke andar hue naye crash ko chhupata nahi — wo pehla `IntegrityError` + `"During handling of the above exception, another exception occurred:"` + naya error (`no such table: expenses` / syntax error) sab stack karke dikhaata hai.
+
